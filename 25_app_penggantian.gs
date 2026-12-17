@@ -42,7 +42,8 @@ function getPenggantian(row, pin) {
 /**
  * Simpan SELURUH daftar penggantian satu transaksi (menggantikan daftar lama), lalu hitung
  * ulang NOMINAL = NOMINAL AWAL - total. `selesai` = tidak ada lagi penggantian yang ditunggu.
- * daftar = [{ tanggal:'yyyy-MM-dd', nominal }].
+ * daftar = [{ tanggal:'yyyy-MM-dd', nominal }] - atau, untuk mata uang asing,
+ *          [{ tanggal, mataUang, nominalAsli, kurs? }] (nominal rupiah dihitung di sini).
  */
 function simpanPenggantian(row, daftar, selesai, pin) {
   verifyPin_(pin);
@@ -56,9 +57,7 @@ function simpanPenggantian(row, daftar, selesai, pin) {
     sheetsTandaiPenggantian_(row);
     b = sheetsBacaBarisPenuh_(row);
   }
-  var bersih = (daftar || []).map(function (p) {
-    return { tanggal: String(p.tanggal || '').slice(0, 10), nominal: Math.round(Number(p.nominal) || 0) };
-  });
+  var bersih = (daftar || []).map(normalisasiPenggantianMasuk_);
   var awalNilai = b.values[KOLOM_NOMINAL_AWAL - 1], awalFormula = b.formulas[KOLOM_NOMINAL_AWAL - 1];
   validasiPenggantian_(bersih, angkaRupiah_(awalNilai));                          // aturan domain
   var total = totalPenggantian_(bersih);
@@ -66,4 +65,20 @@ function simpanPenggantian(row, daftar, selesai, pin) {
     tulisRincianPenggantian_(bersih), isiNominalBersih_(awalNilai, awalFormula, total));
   lupakanCacheHistory_();
   return getPenggantian(row, pin);
+}
+
+/**
+ * Satu penggantian dari UI -> bentuk baku. Mata uang asing SELALU dihitung ulang di server:
+ * rupiah = nominal asli x kurs pada TANGGAL MASUK penggantian (Frankfurter/ECB). Kurs dari UI
+ * dipakai bila ada (sudah diambil untuk tanggal yang sama); bila tidak ada, diambil di sini.
+ * Penggantian lama yang dibaca ulang dari sheet membawa kursnya sendiri, jadi tidak berubah.
+ */
+function normalisasiPenggantianMasuk_(p) {
+  var tanggal = String(p.tanggal || '').slice(0, 10);
+  var cur = normalizeCurrency_(p.mataUang);                                         // aturan domain
+  if (cur === 'IDR') return { tanggal: tanggal, nominal: Math.round(Number(p.nominal) || 0) };
+  var asli = Math.round((Number(p.nominalAsli) || 0) * 100) / 100;
+  var kurs = Number(p.kurs) > 0 ? Number(p.kurs) : getFxRate_(cur, tanggal).rate;  // adapter kurs
+  kurs = bulatkanKurs_(kurs);
+  return { tanggal: tanggal, nominal: rupiahPenggantianAsing_(asli, kurs), mataUang: cur, nominalAsli: asli, kurs: kurs };
 }

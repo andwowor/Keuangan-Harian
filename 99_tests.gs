@@ -722,6 +722,24 @@ function testDomainPenggantian() {
   _cek_('rincian kosong', bacaRincianPenggantian_('').length, 0);
   _cek_('total penggantian', totalPenggantian_(r), 500000);
 
+  // --- Penggantian mata uang asing: rupiah + asal-usulnya di satu potongan ---
+  var ra = bacaRincianPenggantian_('2026-12-17=469134 [CNY 200 @2345.67]; 2026-12-10=100000');
+  _cek_('asing: terbaca', ra[0], { tanggal: '2026-12-17', nominal: 469134, mataUang: 'CNY', nominalAsli: 200, kurs: 2345.67 });
+  _cek_('asing: rupiah biasa tanpa mata uang', ra[1].mataUang, undefined);
+  _cek_('asing: tulis urut + akhiran kurs', tulisRincianPenggantian_(ra),
+    '2026-12-10=100000; 2026-12-17=469134 [CNY 200 @2345.67]');
+  _cek_('asing: bolak-balik stabil', tulisRincianPenggantian_(bacaRincianPenggantian_(tulisRincianPenggantian_(ra))),
+    '2026-12-10=100000; 2026-12-17=469134 [CNY 200 @2345.67]');
+  _cek_('asing: desimal nominal asli', bacaRincianPenggantian_('2026-12-17=29323 [CNY 12.5 @2345.8765]')[0].nominalAsli, 12.5);
+  _cek_('asing: total memakai rupiah', totalPenggantian_(ra), 569134);
+  _cek_('rupiah = asli x kurs dibulatkan', rupiahPenggantianAsing_(200, 2345.67), 469134);
+  _cek_('kurs dibulatkan 4 desimal', bulatkanKurs_(2345.678912), 2345.6789);
+  _cek_('rupiah memakai kurs yang tersimpan', rupiahPenggantianAsing_(12.5, 2345.678912), Math.round(12.5 * 2345.6789));
+  validasiPenggantian_(ra, 569134);
+  _cekLempar_('asing tanpa kurs ditolak', function () {
+    validasiPenggantian_([{ tanggal: '2026-12-17', nominal: 5, mataUang: 'CNY', nominalAsli: 2, kurs: 0 }], 1e6);
+  });
+
   // --- Validasi ---
   validasiPenggantian_(r, 500000);   // total = awal: sah
   _cek_('total sama dengan awal sah', true, true);
@@ -1030,7 +1048,7 @@ function cekModulLengkap() {
     ['17_domain_sinkron', ['tipeBerkasScript_', 'berkasDikelola_', 'periksaBerkasSinkron_',
                            'gabungKonten_', 'ringkasSinkron_']],
     ['18_domain_kategori', ['kataKategori_', 'modelKategori_', 'rekomendasiKategori_', 'kategoriSah_']],
-    ['19_domain_penggantian', ['statusPenggantian_', 'bacaRincianPenggantian_', 'validasiPenggantian_',
+    ['19_domain_penggantian', ['statusPenggantian_', 'bacaRincianPenggantian_', 'validasiPenggantian_', 'rupiahPenggantianAsing_',
                                'isiNominalBersih_', 'nominalAsliTransaksi_']],
     ['20_app_transaksi', ['appendTransaction', 'updateTransaction', 'lupakanCacheHistory_']],
     ['21_app_inbox', ['uploadInbox', 'listInbox', 'analyzeInboxFile', 'inboxReadOne_']],
@@ -1038,7 +1056,7 @@ function cekModulLengkap() {
                         'getPeringatanSaldo', 'getReviewBiaya', 'perbaruiReviewHarian_']],
     ['23_app_sinkron', ['sinkronDariGitHub', 'sinkronSekarang']],
     ['24_app_kategori', ['rekomendasiKategori', 'daftarKategori_', 'pastikanKategoriSah_']],
-    ['25_app_penggantian', ['getPenggantian', 'simpanPenggantian', 'ringkasBarisPenggantian_']],
+    ['25_app_penggantian', ['getPenggantian', 'simpanPenggantian', 'ringkasBarisPenggantian_', 'normalisasiPenggantianMasuk_']],
     ['40_adapter_sheets', ['getSheet_', 'getPosList_', 'posDariRentang_', 'sheetsBacaTransaksi_',
                            'sheetsBacaReal_', 'sheetsSiapkanBarisBaru_', 'sheetsDaftarKategori_']],
     ['41_adapter_drive', ['getInboxFolder_', 'getInboxFile_', 'inboxImageBlob_', 'inboxGetAi_',

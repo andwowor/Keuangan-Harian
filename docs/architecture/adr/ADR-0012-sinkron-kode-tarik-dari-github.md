@@ -135,3 +135,10 @@ dibedakan dari "API butuh Cloud project" — dua hal dengan penanganan yang sang
 − Siapa pun yang bisa menulis ke cabang itu bisa menjalankan kode di akun Google pemilik —
   setara dengan risiko salin-tempel selama ini, tetapi kini otomatis, jadi disiplin akses
   cabang menjadi lebih penting.
+
+## Catatan 2026-12-17: sumber sinkron pindah ke `main`
+Sampai versi `2026.11.27-a` sumber sinkron adalah cabang kerja sesi lama
+(`claude/focused-cerf-bsstsi`). Setiap sesi kerja baru mendapat cabang sendiri, sehingga
+kode yang sudah di-merge ke `main` tidak pernah sampai ke proyek. Mulai `2026.12.17-a`,
+`GITHUB_BRANCH = 'main'`: yang disinkronkan hanya kode yang sudah di-merge. Perpindahan ini
+butuh satu kali sinkron dari cabang lama, sehingga versi ini juga ditaruh di cabang lama.
