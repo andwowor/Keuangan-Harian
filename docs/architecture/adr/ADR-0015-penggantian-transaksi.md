@@ -58,3 +58,18 @@ formulanya. Selama ada penggantian, C berisi angka bersih; formula asli tetap ut
   (sama seperti Edit) — sesuaikan manual bila perlu.
 − Mengubah kolom C langsung di sheet pada transaksi bertanda akan tertimpa saat penggantian
   berikutnya disimpan; ubah lewat Edit di dashboard (yang memperbarui nominal awal).
+
+## Tambahan 2026-12-17: penggantian dalam mata uang asing
+Penggantian bisa masuk dalam mata uang asing (mis. CNY dari kampus di China). Di jendela
+Penggantian, NOMINAL MASUK punya pilihan mata uang; nominalnya dikonversi ke rupiah memakai
+**kurs pada TANGGAL MASUK penggantian** (Frankfurter/ECB, jalur yang sama dengan bukti
+asing; RMB/¥ dibakukan ke CNY oleh `normalizeCurrency_`). Akhir pekan/libur memakai kurs ECB
+hari kerja terakhir, dan tanggal kurs itu ditampilkan.
+
+- Asal-usulnya ikut tersimpan di potongan kolom O: `2026-12-17=469134 [CNY 200 @2345.67]`.
+  Potongan lama tanpa kurung siku tetap terbaca (rupiah).
+- Kurs dibulatkan 4 desimal; rupiah = `round(nominal asli x kurs tersimpan)`, dihitung ulang
+  di server (`normalisasiPenggantianMasuk_`), sehingga angka di sheet selalu bisa dicek ulang
+  dari isi sel itu sendiri. Penggantian lama tidak ikut berubah saat menyimpan ulang karena
+  membawa kursnya sendiri.
+- Bila kurs tidak bisa diambil, isian ditolak dengan pesan (tidak pernah memakai kurs 0).

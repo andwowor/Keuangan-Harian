@@ -37,22 +37,43 @@ function angkaRupiah_(isi) {
   return d ? (negatif ? -Number(d) : Number(d)) : 0;
 }
 
-/** Rincian di sel kolom O -> [{ tanggal:'yyyy-MM-dd', nominal }]. Potongan rusak diabaikan. */
+/**
+ * Rincian di sel kolom O -> [{ tanggal:'yyyy-MM-dd', nominal, mataUang?, nominalAsli?, kurs? }].
+ * Penggantian dalam mata uang asing menyimpan asal-usulnya di dalam kurung siku:
+ *   "2026-12-17=469134 [CNY 200 @2345.67]"  (nominal = rupiah, sesudah dikonversi).
+ * Potongan rusak diabaikan.
+ */
 function bacaRincianPenggantian_(teks) {
   var out = [];
   var bagian = String(teks || '').split(';');
   for (var i = 0; i < bagian.length; i++) {
-    var m = /^\s*(\d{4}-\d{2}-\d{2})\s*=\s*([\d.]+)\s*$/.exec(bagian[i]);
-    if (m) out.push({ tanggal: m[1], nominal: Math.round(Number(m[2])) });
+    var m = /^\s*(\d{4}-\d{2}-\d{2})\s*=\s*([\d.]+)\s*(?:\[\s*([A-Z]{3})\s+([\d.]+)\s*@\s*([\d.]+)\s*\])?\s*$/
+      .exec(bagian[i]);
+    if (!m) continue;
+    var p = { tanggal: m[1], nominal: Math.round(Number(m[2])) };
+    if (m[3] && m[3] !== 'IDR') { p.mataUang = m[3]; p.nominalAsli = Number(m[4]); p.kurs = Number(m[5]); }
+    out.push(p);
   }
   return out;
 }
 
-/** Daftar -> teks kolom O, urut tanggal: "2026-11-20=300000; 2026-11-25=200000". */
+/** Daftar -> teks kolom O, urut tanggal: "2026-11-20=300000; 2026-11-25=200000 [CNY 85 @2345.67]". */
 function tulisRincianPenggantian_(daftar) {
   return (daftar || []).slice().sort(function (a, b) {
     return a.tanggal < b.tanggal ? -1 : (a.tanggal > b.tanggal ? 1 : 0);
-  }).map(function (p) { return p.tanggal + '=' + Math.round(Number(p.nominal)); }).join('; ');
+  }).map(function (p) {
+    var t = p.tanggal + '=' + Math.round(Number(p.nominal));
+    if (p.mataUang && p.mataUang !== 'IDR') t += ' [' + p.mataUang + ' ' + Number(p.nominalAsli) + ' @' + Number(p.kurs) + ']';
+    return t;
+  }).join('; ');
+}
+
+/** Kurs dibulatkan 4 desimal: yang tersimpan di sheet = yang dipakai menghitung rupiahnya. */
+function bulatkanKurs_(kurs) { return Math.round(Number(kurs) * 10000) / 10000; }
+
+/** Rupiah dari penggantian mata uang asing: nominal asli x kurs, dibulatkan ke rupiah. */
+function rupiahPenggantianAsing_(nominalAsli, kurs) {
+  return Math.round(Number(nominalAsli) * bulatkanKurs_(kurs));
 }
 
 function totalPenggantian_(daftar) {
@@ -72,6 +93,12 @@ function validasiPenggantian_(daftar, nominalAwal) {
       throw new Error('Tanggal penggantian ke-' + (i + 1) + ' belum diisi dengan benar.');
     }
     if (!(Number(p.nominal) > 0)) throw new Error('Nominal penggantian ke-' + (i + 1) + ' harus lebih dari 0.');
+    if (p.mataUang && p.mataUang !== 'IDR') {
+      if (!/^[A-Z]{3}$/.test(p.mataUang)) throw new Error('Mata uang penggantian ke-' + (i + 1) + ' tidak dikenal.');
+      if (!(Number(p.nominalAsli) > 0) || !(Number(p.kurs) > 0)) {
+        throw new Error('Penggantian ke-' + (i + 1) + ' (' + p.mataUang + ') belum punya nominal asli dan kurs yang sah.');
+      }
+    }
   }
   var total = totalPenggantian_(daftar);
   if (total > nominalAwal) {

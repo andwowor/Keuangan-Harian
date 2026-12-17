@@ -1,7 +1,7 @@
 {
-  "versi": "2026.11.27-a",
-  "cabang": "claude/focused-cerf-bsstsi",
-  "dibuat": "2026-11-27T07:14:22Z",
+  "versi": "2026.12.17-a",
+  "cabang": "main",
+  "dibuat": "2026-12-17T14:32:28Z",
   "berkas": [
     "00_config.gs",
     "05_shared.gs",

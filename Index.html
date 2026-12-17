@@ -138,6 +138,12 @@
       border: 1px solid rgba(255,138,138,.35); }
     .pg-tambah { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: end; }
     .pg-tambah button { grid-column: 1 / -1; padding: 11px 14px; }
+    .pg-tambah.pg-tambah-kurs { grid-template-columns: 1.35fr 1fr; }
+    .pg-baris > span { flex: 1; }
+    .pg-nominal { display: grid; grid-template-columns: 66px 1fr; gap: 6px; }
+    .pg-nominal select { padding-left: 8px; padding-right: 4px; }
+    .pg-kurs { font-size: 12px; color: var(--muted); margin-top: 6px; min-height: 16px; }
+    .pg-asal { display: block; font-size: 11.5px; font-weight: 400; color: var(--muted); }
     .card-head label { margin: 0; }
     .btn-kecil { width: auto; padding: 6px 10px; font-size: 12px; }
 
@@ -653,12 +659,29 @@
         <div class="ask-hint" style="font-weight:600;margin-top:4px">Penggantian yang sudah masuk</div>
         <div id="pgDaftar"></div>
 
-        <div class="pg-tambah" style="margin-top:10px">
+        <div class="pg-tambah pg-tambah-kurs" style="margin-top:10px">
           <div><label>Nominal masuk</label>
-            <div class="nominal-prefix"><span>Rp</span><input id="pgNominal" type="text" inputmode="numeric" placeholder="0" oninput="pgOnNominalInput()"></div></div>
-          <div><label>Tanggal masuk</label><input id="pgTanggal" type="date"></div>
-          <button class="btn-ghost" onclick="pgTambah()">+ Tambah</button>
+            <div class="pg-nominal">
+              <select id="pgMataUang" onchange="pgOnMataUang()" title="Mata uang penggantian">
+                <option value="IDR">Rp</option>
+                <option value="CNY">CNY</option>
+                <option value="USD">USD</option>
+                <option value="SGD">SGD</option>
+                <option value="MYR">MYR</option>
+                <option value="HKD">HKD</option>
+                <option value="JPY">JPY</option>
+                <option value="KRW">KRW</option>
+                <option value="THB">THB</option>
+                <option value="AUD">AUD</option>
+                <option value="EUR">EUR</option>
+                <option value="GBP">GBP</option>
+              </select>
+              <input id="pgNominal" type="text" inputmode="numeric" placeholder="0" oninput="pgOnNominalInput()">
+            </div></div>
+          <div><label>Tanggal masuk</label><input id="pgTanggal" type="date" onchange="pgMuatKurs()"></div>
+          <button id="pgBtnTambah" class="btn-ghost" onclick="pgTambah()">+ Tambah</button>
         </div>
+        <div id="pgKurs" class="pg-kurs"></div>
         <div id="pgErr" class="ask-hint" style="color:var(--err);margin-top:6px"></div>
 
         <label class="cek-baris"><input type="checkbox" id="pgSelesai">
@@ -2273,6 +2296,8 @@
         document.getElementById('pgNominal').value = '';
         document.getElementById('pgTanggal').value = CFG.today;
         document.getElementById('pgErr').textContent = '';
+        document.getElementById('pgMataUang').value = 'IDR';
+        pgOnMataUang();
         pgRender();
         document.getElementById('pgModal').style.display = 'flex';
       }).withFailureHandler(function (e) { showErr(e.message || e); }).getPenggantian(row, window._pin);
@@ -2292,26 +2317,101 @@
         return;
       }
       box.innerHTML = _pg.rincian.map(function (p, i) {
-        return '<div class="pg-baris"><span>' + esc(formatTglShort(p.tanggal)) + '</span><b class="num">' + rp(p.nominal) +
+        var asal = p.mataUang && p.mataUang !== 'IDR'
+          ? '<span class="pg-asal">' + esc(p.mataUang) + ' ' + fmtNum(p.nominalAsli) + ' × kurs ' + fmtNum(p.kurs) + '</span>' : '';
+        return '<div class="pg-baris"><span>' + esc(formatTglShort(p.tanggal)) + asal + '</span><b class="num">' + rp(p.nominal) +
           '</b><button title="Hapus" onclick="pgHapus(' + i + ')">✕</button></div>';
       }).join('');
     }
 
-    function pgOnNominalInput() { var el = document.getElementById('pgNominal'); el.value = groupThousands(el.value); }
+    // --- Mata uang penggantian: dikonversi ke rupiah memakai kurs TANGGAL MASUK (Frankfurter/ECB) ---
+    var _pgKurs = null;   // { cur, tanggal, rate, date } kurs terakhir yang sudah diambil
+    var _pgKursMinta = 0; // penanda permintaan terakhir: jawaban lama yang datang belakangan diabaikan
 
-    function pgTambah() {
+    function pgMataUang() { return document.getElementById('pgMataUang').value || 'IDR'; }
+
+    /** Angka dari kotak nominal. Rupiah: digit saja. Asing: titik = ribuan, koma = desimal. */
+    function pgNilaiNominal() {
+      var t = document.getElementById('pgNominal').value;
+      if (pgMataUang() === 'IDR') return Number(t.replace(/[^\d]/g, ''));
+      var n = Number(t.replace(/[^\d,]/g, '').replace(',', '.'));
+      return Math.round((n || 0) * 100) / 100;
+    }
+
+    function pgOnNominalInput() {
+      var el = document.getElementById('pgNominal');
+      if (pgMataUang() === 'IDR') { el.value = groupThousands(el.value); return; }
+      var t = el.value.replace(/[^\d,]/g, ''), k = t.indexOf(',');
+      el.value = k < 0 ? groupThousands(t) : groupThousands(t.slice(0, k)) + ',' + t.slice(k + 1).replace(/,/g, '').slice(0, 2);
+      pgTampilKurs();
+    }
+
+    function pgOnMataUang() {
+      var el = document.getElementById('pgNominal');
+      el.inputMode = pgMataUang() === 'IDR' ? 'numeric' : 'decimal';
+      el.value = ''; _pgKurs = null;
+      pgMuatKurs();
+    }
+
+    /** Ambil kurs mata uang terpilih untuk tanggal masuk. cb(kurs) bila berhasil, gagal() bila tidak. */
+    function pgMuatKurs(cb, gagal) {
+      var cur = pgMataUang(), tanggal = document.getElementById('pgTanggal').value;
+      var note = document.getElementById('pgKurs');
+      if (cur === 'IDR') { _pgKurs = null; note.textContent = ''; if (cb) cb(null); return; }
+      if (!tanggal) { note.textContent = 'Isi tanggal masuk dulu — kurs diambil dari tanggal itu.'; if (gagal) gagal(); return; }
+      if (_pgKurs && _pgKurs.cur === cur && _pgKurs.tanggal === tanggal) { pgTampilKurs(); if (cb) cb(_pgKurs); return; }
+      var minta = ++_pgKursMinta;
+      _pgKurs = null;
+      note.innerHTML = '<span class="spin"></span>Mengambil kurs ' + esc(cur) + ' tanggal ' + esc(formatTglShort(tanggal)) + '…';
+      google.script.run.withSuccessHandler(function (res) {
+        if (minta !== _pgKursMinta) return;
+        _pgKurs = { cur: cur, tanggal: tanggal, rate: Math.round(res.rate * 10000) / 10000, date: res.date };
+        pgTampilKurs();
+        if (cb) cb(_pgKurs);
+      }).withFailureHandler(function (e) {
+        if (minta !== _pgKursMinta) return;
+        if (gagal) gagal();
+        note.textContent = '⚠️ Kurs ' + cur + ' untuk ' + formatTglShort(tanggal) +
+          ' tidak bisa diambil (' + (e.message || e) + '). Coba lagi, atau isi dalam Rp.';
+      }).convertCurrency(1, cur, tanggal);
+    }
+
+    function pgTampilKurs() {
+      var note = document.getElementById('pgKurs');
+      if (!_pgKurs || pgMataUang() === 'IDR') return;
+      var n = pgNilaiNominal();
+      var beda = _pgKurs.date && _pgKurs.date !== _pgKurs.tanggal
+        ? ' (kurs ECB terakhir per ' + formatTglShort(_pgKurs.date) + ')' : '';
+      note.textContent = '💱 Kurs 1 ' + _pgKurs.cur + ' = Rp' + fmtNum(_pgKurs.rate) + beda +
+        (n > 0 ? ' → ' + _pgKurs.cur + ' ' + fmtNum(n) + ' = ' + rp(n * _pgKurs.rate) : '');
+    }
+
+    /** Tambahkan isian ke daftar. next() dipanggil bila berhasil (dipakai pgSimpan). */
+    function pgTambah(next) {
       var err = document.getElementById('pgErr'); err.textContent = '';
-      var nominal = Number(document.getElementById('pgNominal').value.replace(/[^\d]/g, ''));
+      var cur = pgMataUang();
+      var nilai = pgNilaiNominal();
       var tanggal = document.getElementById('pgTanggal').value;
-      if (!(nominal > 0)) { err.textContent = 'Isi nominal penggantian lebih dari 0.'; return; }
+      if (!(nilai > 0)) { err.textContent = 'Isi nominal penggantian lebih dari 0.'; return; }
       if (!tanggal) { err.textContent = 'Isi tanggal penggantian masuk.'; return; }
-      if (pgTotal() + nominal > _pg.awal) {
-        err.textContent = 'Total penggantian akan melebihi nominal awal (' + rp(_pg.awal) + ').'; return;
-      }
-      _pg.rincian.push({ tanggal: tanggal, nominal: nominal });
-      _pg.rincian.sort(function (a, b) { return a.tanggal < b.tanggal ? -1 : (a.tanggal > b.tanggal ? 1 : 0); });
-      document.getElementById('pgNominal').value = '';
-      pgRender();
+      var masukkan = function (item) {
+        if (pgTotal() + item.nominal > _pg.awal) {
+          err.textContent = 'Total penggantian akan melebihi nominal awal (' + rp(_pg.awal) + ').'; return;
+        }
+        _pg.rincian.push(item);
+        _pg.rincian.sort(function (a, b) { return a.tanggal < b.tanggal ? -1 : (a.tanggal > b.tanggal ? 1 : 0); });
+        document.getElementById('pgNominal').value = '';
+        pgTampilKurs();
+        pgRender();
+        if (typeof next === 'function') next();
+      };
+      if (cur === 'IDR') { masukkan({ tanggal: tanggal, nominal: nilai }); return; }
+      var btn = document.getElementById('pgBtnTambah'), btnSimpan = document.getElementById('pgBtnSimpan');
+      btn.disabled = btnSimpan.disabled = true;   // cegah tambah ganda selama kurs diambil
+      pgMuatKurs(function (k) {
+        btn.disabled = btnSimpan.disabled = false;
+        masukkan({ tanggal: tanggal, nominal: Math.round(nilai * k.rate), mataUang: cur, nominalAsli: nilai, kurs: k.rate });
+      }, function () { btn.disabled = btnSimpan.disabled = false; });   // pesan galat kurs sudah tampil di bawah kotak
     }
 
     function pgHapus(i) { _pg.rincian.splice(i, 1); pgRender(); }
@@ -2321,7 +2421,7 @@
     function pgSimpan() {
       if (!_pg) return;
       // Nominal yang sudah diketik tapi belum ditambahkan ikut disimpan - jangan sampai hilang diam-diam.
-      if (document.getElementById('pgNominal').value.trim()) { pgTambah(); if (document.getElementById('pgErr').textContent) return; }
+      if (document.getElementById('pgNominal').value.trim()) { pgTambah(pgSimpan); return; }
       var btn = document.getElementById('pgBtnSimpan');
       btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Menyimpan…';
       google.script.run.withSuccessHandler(function (d) {
