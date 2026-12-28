@@ -433,6 +433,11 @@
         <div id="srcRead" class="ask-hint hidden" style="margin-top:4px"></div>
         <div id="bocNote" class="note boc hidden"></div>
 
+        <div id="pinjWrap" class="hidden">
+          <label>PINJAMAN LAIN</label>
+          <select id="jenisPinjaman" onchange="pjCatatan('')"></select>
+          <div id="pinjNote" class="ask-hint" style="margin-top:4px"></div>
+        </div>
         <div id="rekWrap" class="hidden">
           <label>Rekening <span style="color:var(--muted);font-weight:400">(khusus Pendapatan Usaha)</span></label>
           <select id="rekening"></select>
@@ -496,7 +501,7 @@
             <span class="cek-sub">Nominal berkurang otomatis saat penggantian masuk — dicatat dari menu Riwayat Biaya.</span></span></label>
 
         <label>TANGGAL</label>
-        <input id="mTanggal" type="date">
+        <input id="mTanggal" type="date" onchange="pjCatatan('m')">
 
         <div class="grid2">
           <div><label>BIAYA BULAN</label><select id="mBiayaBulan"></select></div>
@@ -505,6 +510,11 @@
 
         <label>SUMBER DANA</label>
         <select id="mSumberDana" onchange="mOnSumberDanaChange()"></select>
+        <div id="mPinjWrap" class="hidden">
+          <label>PINJAMAN LAIN</label>
+          <select id="mJenisPinjaman" onchange="pjCatatan('m')"></select>
+          <div id="mPinjNote" class="ask-hint" style="margin-top:4px"></div>
+        </div>
         <div id="mRekWrap" class="hidden">
           <label>Rekening <span style="color:var(--muted);font-weight:400">(khusus Pendapatan Usaha)</span></label>
           <select id="mRekening"></select>
@@ -724,7 +734,7 @@
             <span class="cek-sub" id="edPgNote">Nominal berkurang otomatis saat penggantian masuk.</span></span></label>
 
         <label>TANGGAL</label>
-        <input id="edTanggal" type="date">
+        <input id="edTanggal" type="date" onchange="pjCatatan('ed')">
 
         <div class="grid2">
           <div><label>BIAYA BULAN</label><select id="edBiayaBulan"></select></div>
@@ -733,6 +743,11 @@
 
         <label>SUMBER DANA</label>
         <select id="edSumberDana" onchange="edOnSumberDanaChange()"></select>
+        <div id="edPinjWrap" class="hidden">
+          <label>PINJAMAN LAIN</label>
+          <select id="edJenisPinjaman" onchange="pjCatatan('ed')"></select>
+          <div id="edPinjNote" class="ask-hint" style="margin-top:4px"></div>
+        </div>
         <div id="edRekWrap" class="hidden">
           <label>Rekening <span style="color:var(--muted);font-weight:400">(khusus Pendapatan Usaha)</span></label>
           <select id="edRekening"></select>
@@ -786,6 +801,7 @@
         fillSelect('sumberDana', cfg.sumberDana, true, '— pilih sumber dana —');
         fillSelect('biayaBulan', cfg.bulan, true, '— pilih bulan —');
         fillSelect('budgetBulan', cfg.bulan, true, '— pilih bulan —');
+        pjIsiPilihan();
         buildRekening();
         // Pelajari pola SUMBER DANA per POS dari history (live).
         CFG.sumberDanaByPos = {};
@@ -1097,6 +1113,7 @@
 
       // Sumber dana: BOC(1201)->Uang Saku ; transfer bank usaha->Pendapatan Usaha ; lainnya->pola POS
       applySumberDanaSuggestion(d.pos_biaya);
+      document.getElementById('jenisPinjaman').value = '';   // selalu dipilih ulang per bukti
       onSumberDanaChange(); // tampilkan/isi Rekening bila Pendapatan Usaha
 
       document.getElementById('askHint').textContent = d.tanggal
@@ -1211,6 +1228,48 @@
       }).getKeteranganOptions(pos);
     }
 
+    // --- PINJAMAN LAIN -> jenis pinjaman + tagihan bulan berikutnya (ADR-0016) ---
+    // pfx: '' = form bukti, 'm' = Input Manual, 'ed' = Edit.
+    function pjEl(pfx, nama) {
+      return document.getElementById(pfx ? pfx + nama.charAt(0).toUpperCase() + nama.slice(1) : nama);
+    }
+    function pjIsiPilihan() {
+      ['jenisPinjaman', 'mJenisPinjaman', 'edJenisPinjaman'].forEach(function (id) {
+        fillSelect(id, CFG.jenisPinjaman.map(function (j) { return j.nama; }), true, '— pilih pinjaman —');
+      });
+    }
+    function pjTampil(pfx) {
+      var ya = pjEl(pfx, 'sumberDana').value === CFG.sumberDanaPinjaman;
+      pjEl(pfx, 'pinjWrap').classList.toggle('hidden', !ya);
+      if (!ya) pjEl(pfx, 'jenisPinjaman').value = '';
+      pjCatatan(pfx);
+    }
+    /** Tujuan tagihan: { pos, bulan } atau null bila jenisnya tidak menambah tagihan. */
+    function pjTujuan(jenis, tanggal) {
+      var j = CFG.jenisPinjaman.filter(function (x) { return x.nama === jenis; })[0];
+      var m = /^(\d{4})-(\d{2})/.exec(tanggal || '');
+      if (!j || !j.posTagihan || !m) return null;
+      var b = Number(m[2]) % 12;                      // indeks bulan berikutnya
+      return { pos: j.posTagihan, bulan: CFG.bulan[b] + ' ' + (Number(m[1]) + (b === 0 ? 1 : 0)) };
+    }
+    function pjCatatan(pfx) {
+      if (!CFG) return;
+      var jenis = pjEl(pfx, 'jenisPinjaman').value;
+      var t = pjTujuan(jenis, pjEl(pfx, 'tanggal').value);
+      pjEl(pfx, 'pinjNote').textContent = t
+        ? '➕ Nominal ini otomatis masuk ke budget ' + t.pos + ' ' + t.bulan + '.'
+        : (jenis ? 'Hanya dicatat jenisnya, tidak menambah tagihan mana pun.' : '');
+    }
+    /** Kalimat hasil perubahan tagihan untuk pesan sukses. */
+    function pjHasil(t) {
+      if (!t) return '';
+      var s = (t.ubah || []).map(function (u) {
+        return ' ' + u.pos + ' ' + u.label + (u.delta < 0 ? ' dikurangi ' : ' ditambah ') + rp(Math.abs(u.delta)) + '.';
+      }).join('');
+      if (t.error) s += ' ⚠️ Tagihan pinjaman gagal diperbarui: ' + t.error;
+      return s;
+    }
+
     // --- Sumber dana -> tampilkan/atur Rekening ---
     function onSumberDanaChange() {
       var sd = document.getElementById('sumberDana').value;
@@ -1223,9 +1282,11 @@
         wrap.classList.add('hidden');
         document.getElementById('rekening').value = '';
       }
+      pjTampil('');
     }
 
     function onTanggalChange() {
+      pjCatatan('');
       var v = document.getElementById('tanggal').value;
       var my = deriveMonthYear(v);
       if (my.bulan) {
@@ -1415,6 +1476,7 @@
         budgetBulan: document.getElementById('budgetBulan').value,
         tahunBudget: document.getElementById('tahunBudget').value,
         rekening: (sd === CFG.sumberDanaRekening) ? document.getElementById('rekening').value : '',
+        jenisPinjaman: document.getElementById('jenisPinjaman').value,
         kategoriBiaya: document.getElementById('kategori').value,
         penggantian: document.getElementById('penggantian').checked,
         mataUang: window._mataUang,
@@ -1432,6 +1494,7 @@
       if (!(payload.nominal > 0)) return showErr('Nominal harus lebih dari 0.');
       if (!payload.tanggal) return showErr('Tanggal wajib diisi (dari bukti).');
       if (!payload.sumberDana) return showErr('Sumber Dana wajib dipilih.');
+      if (payload.sumberDana === CFG.sumberDanaPinjaman && !payload.jenisPinjaman) return showErr('Pinjaman Lain: pilih dulu jenis pinjamannya.');
       if (!payload.kategoriBiaya) return showErr('Kategori Biaya wajib dipilih.');
       if (!payload.biayaBulan) return showErr('Biaya Bulan wajib dipilih.');
       if (!payload.tahunBiaya) return showErr('Tahun Biaya wajib dipilih.');
@@ -1466,6 +1529,7 @@
             if (res.cashflow.error) m += ' ⚠️ CASHFLOW gagal: ' + res.cashflow.error;
             else m += ' Juga ke CASHFLOW baris ' + res.cashflow.row + '.';
           }
+          m += pjHasil(res.tagihan);
           if (res.inboxDeleted) m += ' Bukti dihapus dari folder penyimpanan.';
           hentikanProgres_(); closePreview(); showOk(m); refreshTarget();
           if (fromQueue) {
@@ -1499,7 +1563,7 @@
         '<br>Kategori: ' + esc(payload.kategoriBiaya || '-') +
         '<br>Nominal: ' + rp(payload.nominal) + '<br>Tanggal: ' + esc(formatTglHint(payload.tanggal)) +
         '<br>Biaya: ' + esc(payload.biayaBulan) + ' ' + esc(String(payload.tahunBiaya)) +
-        '<br>Sumber Dana: ' + esc(payload.sumberDana) +
+        '<br>Sumber Dana: ' + esc(payload.sumberDana) + (payload.jenisPinjaman ? ' (' + esc(payload.jenisPinjaman) + ')' : '') +
         '<br>Budget: ' + esc(payload.budgetBulan) + ' ' + esc(String(payload.tahunBudget)) +
         '<br>Rekening: ' + esc(payload.rekening || '(kosong)') +
         (payload.penggantian ? '<br>Penggantian: <b>↩︎ ditandai — menunggu penggantian</b>' : '') + '</div>';
@@ -1510,6 +1574,11 @@
           '<br>Nominal: ' + rp(cf.row.nominal) + '<br>Tanggal: ' + esc(formatTglHint(cf.row.tanggal)) +
           '<br>Outlet: ' + esc(cf.row.outlet) + '<br>Status Lapor: ' + esc(cf.row.status) +
           '<br>Sumber Dana: ' + esc(cf.row.sumberDana) + '</div>';
+      }
+      var tj = pjTujuan(payload.jenisPinjaman, payload.tanggal);
+      if (tj) {
+        h += '<div class="card" style="padding:10px;margin:0"><b>REKAP (budget)</b><br>' + esc(tj.pos) + ' ' +
+          esc(tj.bulan) + ': <b>+' + rp(payload.nominal) + '</b></div>';
       }
       document.getElementById('previewBody').innerHTML = h;
       document.getElementById('previewModal').style.display = 'flex';
@@ -1609,6 +1678,7 @@
       var sd = document.getElementById('mSumberDana').value;
       document.getElementById('mRekWrap').classList.toggle('hidden', sd !== CFG.sumberDanaRekening);
       if (sd !== CFG.sumberDanaRekening) document.getElementById('mRekening').value = '';
+      pjTampil('m');
     }
     function mOnNominalInput() { var el = document.getElementById('mNominal'); el.value = groupThousands(el.value); }
     function mUnformatNominal() { return Number(document.getElementById('mNominal').value.replace(/[^\d]/g, '')); }
@@ -1626,6 +1696,7 @@
         budgetBulan: document.getElementById('mBudgetBulan').value,
         tahunBudget: document.getElementById('mTahunBudget').value,
         rekening: (sd === CFG.sumberDanaRekening) ? document.getElementById('mRekening').value : '',
+        jenisPinjaman: document.getElementById('mJenisPinjaman').value,
         kategoriBiaya: document.getElementById('mKategori').value,
         penggantian: document.getElementById('mPenggantian').checked,
         mataUang: 'IDR', nominalAsli: 0, kurs: 0,
@@ -1637,6 +1708,7 @@
       if (!(payload.nominal > 0)) return showErr('Nominal harus lebih dari 0.');
       if (!payload.tanggal) return showErr('Tanggal wajib diisi.');
       if (!payload.sumberDana) return showErr('Sumber Dana wajib dipilih.');
+      if (payload.sumberDana === CFG.sumberDanaPinjaman && !payload.jenisPinjaman) return showErr('Pinjaman Lain: pilih dulu jenis pinjamannya.');
       if (!payload.kategoriBiaya) return showErr('Kategori Biaya wajib dipilih.');
       if (!payload.biayaBulan) return showErr('Biaya Bulan wajib dipilih.');
       if (!payload.tahunBiaya) return showErr('Tahun Biaya wajib dipilih.');
@@ -1662,7 +1734,7 @@
       document.getElementById('mKetChips').innerHTML = '';
       document.getElementById('mPenggantian').checked = false;
       katReset('m');
-      document.getElementById('mRekWrap').classList.add('hidden');
+      mOnSumberDanaChange();
       document.getElementById('mRekening').value = '';
       if (CFG) {
         document.getElementById('mTanggal').value = CFG.today;
@@ -1687,6 +1759,7 @@
       document.getElementById('penggantian').checked = false;
       katReset('');
       document.getElementById('rekWrap').classList.add('hidden');
+      document.getElementById('sumberDana').value = ''; pjTampil('');
       document.getElementById('bocNote').classList.add('hidden');
       document.getElementById('srcRead').classList.add('hidden');
       document.getElementById('kursNote').classList.add('hidden');
@@ -2263,7 +2336,7 @@
         'transaksi bertanda <b>↩︎</b> membuka jendela <b>penggantian</b>.</div>';
       h += '<div class="card"><table class="bt">';
       d.items.forEach(function (it) {
-        var sub = [it.ket, formatTglShort(it.tgl), it.sumber].filter(Boolean).join(' · ');
+        var sub = [it.ket, formatTglShort(it.tgl), it.sumber + (it.jenisPinjaman ? ' (' + it.jenisPinjaman + ')' : '')].filter(Boolean).join(' · ');
         var pg = it.penggantian;
         h += '<tr onclick="' + (pg ? 'bukaPenggantian(' : 'daftarEdit(') + it.row + ')" style="cursor:pointer">' +
           '<td><div style="font-weight:600">' + esc(it.pos) +
@@ -2453,6 +2526,7 @@
       var sd = document.getElementById('edSumberDana').value;
       document.getElementById('edRekWrap').classList.toggle('hidden', sd !== CFG.sumberDanaRekening);
       if (sd !== CFG.sumberDanaRekening) document.getElementById('edRekening').value = '';
+      pjTampil('ed');
     }
     function edOnNominalInput() { var el = document.getElementById('edNominal'); el.value = groupThousands(el.value); }
 
@@ -2473,6 +2547,7 @@
         buildYears('edTahunBudget', d.tahunBudget ? Number(d.tahunBudget) : CFG.tahunIni);
         setSelect('edSumberDana', d.sumberDana);
         edOnSumberDanaChange();
+        document.getElementById('edJenisPinjaman').value = d.jenisPinjaman || ''; pjCatatan('ed');
         if (d.rekening) document.getElementById('edRekening').value = d.rekening;
         var pg = d.penggantian;
         document.getElementById('edPenggantian').checked = !!pg;
@@ -2515,6 +2590,7 @@
         budgetBulan: document.getElementById('edBudgetBulan').value,
         tahunBudget: document.getElementById('edTahunBudget').value,
         rekening: (sd === CFG.sumberDanaRekening) ? document.getElementById('edRekening').value : '',
+        jenisPinjaman: document.getElementById('edJenisPinjaman').value,
         kategoriBiaya: document.getElementById('edKategori').value,
         penggantian: document.getElementById('edPenggantian').checked,
         keepFormula: keepFormula,
@@ -2536,7 +2612,7 @@
       google.script.run.withSuccessHandler(function (res) {
         btn.disabled = false; btn.textContent = 'Simpan Perubahan';
         closeEdit();
-        showOk('✅ Transaksi baris ' + res.row + ' diperbarui.');
+        showOk('✅ Transaksi baris ' + res.row + ' diperbarui.' + pjHasil(res.tagihan));
         loadDaftar();
       }).withFailureHandler(function (e) {
         btn.disabled = false; btn.textContent = 'Simpan Perubahan';

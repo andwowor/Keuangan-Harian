@@ -10,7 +10,8 @@
 /**
  * Menambahkan satu baris transaksi di baris kosong terbawah sheet TRANSAKSI.
  * payload: {posBiaya, keterangan, nominal, tanggal(YYYY-MM-DD),
- *           biayaBulan, tahunBiaya, sumberDana, budgetBulan, tahunBudget, rekening, kategoriBiaya}
+ *           biayaBulan, tahunBiaya, sumberDana, budgetBulan, tahunBudget, rekening, kategoriBiaya,
+ *           jenisPinjaman (wajib bila sumberDana = PINJAMAN LAIN)}
  */
 function appendTransaction(payload) {
   verifyPin_(payload && payload.pin);
@@ -19,6 +20,10 @@ function appendTransaction(payload) {
   var rekening = rekeningTransaksi_(payload.sumberDana, payload.rekening);
   // Periksa kolom L..O SEBELUM menulis: bila tidak bisa dipakai, transaksi tidak setengah tersimpan.
   if (payload.penggantian) sheetsPastikanHeaderPenggantian_();
+  // PINJAMAN LAIN (ADR-0016): sel tagihan bulan berikutnya juga dipastikan bisa ditulis dulu.
+  var jenis = jenisPinjamanTransaksi_(payload.sumberDana, payload.jenisPinjaman);
+  var langkah = langkahTagihan_(null, tagihanPinjaman_(jenis, payload.tanggal, payload.nominal));
+  if (jenis) { sheetsPastikanHeaderPinjaman_(); periksaLangkahTagihan_(langkah); }
 
   var slot = sheetsSiapkanBarisBaru_();                          // adapter Sheets
   var nominalValue = nilaiNominal_(payload, slot.nominalLama);   // aturan domain
@@ -27,6 +32,7 @@ function appendTransaction(payload) {
   sheetsTulisBarisTransaksi_(slot.row,
     barisTransaksi_(payload, rekening, nominalValue, tanggalValue));
   if (payload.penggantian) sheetsTandaiPenggantian_(slot.row);  // ADR-0015
+  var tagihan = jenis ? terapkanTagihan_(slot.row, jenis, null, langkah) : null;   // ADR-0016
 
   // Catat ke memori pembelajaran. Jangan sampai menggagalkan simpan.
   try { logMemory_(catatanMemori_(payload, rekening)); } catch (e) {}
@@ -43,7 +49,7 @@ function appendTransaction(payload) {
   var inboxDeleted = null;
   if (payload.inboxFileId) inboxDeleted = trashInboxQuiet_(payload.inboxFileId);
 
-  return { ok: true, row: slot.row, cashflow: cashflow, inboxDeleted: inboxDeleted };
+  return { ok: true, row: slot.row, cashflow: cashflow, tagihan: tagihan, inboxDeleted: inboxDeleted };
 }
 
 /** Bersihkan cache pola history & rekening yang dipelajari setelah data berubah. */
@@ -69,7 +75,7 @@ function updateTransaction(payload, pin) {
   if (!(row > batas.hdr && row <= batas.last)) throw new Error('Baris transaksi tidak valid.');
 
   var rekening = rekeningTransaksi_(payload.sumberDana, payload.rekening);
-  var kini = sheetsBacaBarisPenuh_(row);                         // adapter Sheets (A..O)
+  var kini = sheetsBacaBarisPenuh_(row);                         // adapter Sheets (A..Q)
   var v = kini.values;
 
   // Penggantian (ADR-0015). Pada transaksi bertanda, NOMINAL di form adalah NOMINAL AWAL (M);
@@ -91,6 +97,16 @@ function updateTransaction(payload, pin) {
   var tanggalValue = nilaiTanggal_(payload.tanggal, kini.values[3],
     parseIsoDate_(payload.tanggal, kini.tz));
 
+  // PINJAMAN LAIN (ADR-0016): selisih terhadap tagihan yang SUDAH tercatat, bukan ditambah ulang.
+  var jenisLama = String(v[KOLOM_JENIS_PINJAMAN - 1] || '').trim();
+  var pinjamanLama = String(v[6]).trim() === SUMBER_DANA_PINJAMAN && !jenisLama;
+  var jenis = jenisPinjamanTransaksi_(payload.sumberDana,
+    payload.jenisPinjaman === undefined ? jenisLama : payload.jenisPinjaman, pinjamanLama);
+  var tagihanLama = bacaTagihan_(jenisLama, v[KOLOM_TAGIHAN_PINJAMAN - 1]);
+  var langkah = langkahTagihan_(tagihanLama, tagihanPinjaman_(jenis, payload.tanggal, payload.nominal));
+  var ubahPinjaman = jenis !== jenisLama || langkah.length > 0;
+  if (ubahPinjaman) { sheetsPastikanHeaderPinjaman_(); periksaLangkahTagihan_(langkah); }
+
   var isiC = nominalValue;
   if (ditandai && ingin && total > 0) {
     var awalAngka = angkaRupiah_(dipertahankan ? acuan : payload.nominal);
@@ -104,8 +120,9 @@ function updateTransaction(payload, pin) {
   if (ditandai && ingin) sheetsTulisNominalAwal_(row, nominalValue);
   else if (ditandai && !ingin) sheetsLepasPenggantian_(row);
   else if (!ditandai && ingin) sheetsTandaiPenggantian_(row);
+  var tagihan = ubahPinjaman ? terapkanTagihan_(row, jenis, tagihanLama, langkah) : null;
   lupakanCacheHistory_();
-  return { ok: true, row: row };
+  return { ok: true, row: row, tagihan: tagihan };
 }
 
 /** Ambil satu baris transaksi lengkap (A..K) untuk diedit. */
@@ -114,7 +131,7 @@ function getTransaksiRow(row, pin) {
   row = Number(row);
   var batas = sheetsBatasTransaksi_();
   if (!(row > batas.hdr && row <= batas.last)) throw new Error('Baris transaksi tidak valid.');
-  var baris = sheetsBacaBarisPenuh_(row);                        // adapter Sheets (A..O)
+  var baris = sheetsBacaBarisPenuh_(row);                        // adapter Sheets (A..Q)
   var v = baris.values, fx = baris.formulas;
   if (!String(v[0]).trim()) throw new Error('Baris ini kosong.');
   // Transaksi bertanda penggantian: yang diedit adalah NOMINAL AWAL (M), bukan nominal bersih (C).
@@ -138,6 +155,7 @@ function getTransaksiRow(row, pin) {
     tahunBudget: String(v[8]).trim().replace(/\.0$/, ''),
     rekening: String(v[9]).trim(),
     kategoriBiaya: String(v[KOLOM_KATEGORI - 1] || '').trim(),
+    jenisPinjaman: String(v[KOLOM_JENIS_PINJAMAN - 1] || '').trim(),
     penggantian: pg                                  // null bila tidak ditandai
   };
 }

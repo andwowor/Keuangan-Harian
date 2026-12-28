@@ -32,6 +32,8 @@ function getConfig() {
     posBiaya: getPosList_(),
     sumberDana: getSumberList_(),
     sumberDanaRekening: SUMBER_DANA_REKENING,
+    sumberDanaPinjaman: SUMBER_DANA_PINJAMAN,
+    jenisPinjaman: JENIS_PINJAMAN,        // [{ nama, posTagihan }]
     bankRekening: BANK_REKENING,
     bulan: BULAN_UPPER,
     tahun: [year - 1, year, year + 1],

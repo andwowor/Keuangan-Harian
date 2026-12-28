@@ -24,12 +24,16 @@
  *   sheetsBacaReal_(barisAwal, jml, kolom)   : { header:Array, labels:Array, values:Array }
  *   sheetsBacaMemori_()                      : Array<Array>   (sheet AI_MEMORY)
  *   sheetsDaftarKategori_()                  : [{ nama, cakupan }]  dari ATURAN DROPDOWN kolom K
- *   sheetsBacaBarisPenuh_(row)               : { values, formulas, tz }  A..O
+ *   sheetsBacaBarisPenuh_(row)               : { values, formulas, tz }  A..Q
  *   sheetsPastikanHeaderPenggantian_()       : void  isi judul L..O yang kosong; tolak menimpa judul lain
  *   sheetsTandaiPenggantian_(row)            : void  C disalin persis ke M, L=MENUNGGU
  *   sheetsTulisPenggantian_(row, st, tot, rinc, bersih) : void  bersih null = pulihkan C dari M
  *   sheetsTulisNominalAwal_(row, nilai)      : void
  *   sheetsLepasPenggantian_(row)             : void  kosongkan L..O
+ *   sheetsPastikanHeaderPinjaman_()          : void  isi judul P..Q yang kosong; tolak menimpa judul lain
+ *   sheetsTulisPinjaman_(row, jenis, tagihan): void  kolom P..Q
+ *   sheetsBacaSelRekap_(pos, label)          : { row, col, nilai, formula }  melempar bila sel tidak pasti
+ *   sheetsTulisSelRekap_(sel, isi, delta)    : void  memeriksa hasil = lama + delta, bila tidak dikembalikan
  *   sheetsBacaCashflowSetoran_(ssId?)        : { id, tz, title, rows:Array<Array> }  kolom A..D
  *   logMemory_(catatan)                      : void
  *   writeCashflow_(payload, ssId?)           : { row, sumberDana, title }

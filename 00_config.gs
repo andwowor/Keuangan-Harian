@@ -11,7 +11,7 @@
  * ke editor Apps Script. Dicetak oleh jalankanSemuaTest agar ketahuan bila ada file
  * yang belum tersalin - gejalanya: jumlah test tidak sesuai, atau fungsi baru "not defined".
  */
-var VERSI_APP = '2026.12.17-a';
+var VERSI_APP = '2026.12.28-a';
 
 // ---------------------------------------------------------------------------
 // SINKRONISASI KODE DARI GITHUB (menu Setelan)
@@ -87,6 +87,15 @@ var SUMBER_DANA = [
 // Nilai SUMBER DANA yang mengaktifkan kolom Rekening.
 var SUMBER_DANA_REKENING = 'PENDAPATAN USAHA';
 
+// Nilai SUMBER DANA yang mengaktifkan pilihan JENIS PINJAMAN (ADR-0016).
+var SUMBER_DANA_PINJAMAN = 'PINJAMAN LAIN';
+// posTagihan = POS BIAYA di sheet REKAP yang budget BULAN BERIKUTNYA ikut bertambah sebesar
+// nominal transaksi; '' = hanya dicatat jenisnya.
+var JENIS_PINJAMAN = [
+  { nama: 'Shopee Paylater', posTagihan: 'Tagihan Shopee Paylater' },
+  { nama: 'Pinjaman Lainnya', posTagihan: '' }
+];
+
 // Daftar bank/rekening (dipelajari dari history kolom Rekening).
 var BANK_REKENING = ['Mandiri', 'BNI', 'BRI', 'BCA', 'Kas Tunai Maumbi'];
 
@@ -143,8 +152,17 @@ var KOLOM_PENGGANTIAN = 12;          // L  status: MENUNGGU | SELESAI ('' = tida
 var KOLOM_NOMINAL_AWAL = 13;         // M  isi NOMINAL sebelum penggantian (formula/angka asli)
 var KOLOM_TOTAL_PENGGANTIAN = 14;    // N  jumlah seluruh penggantian
 var KOLOM_RINCIAN_PENGGANTIAN = 15;  // O  "2026-11-20=300000; 2026-11-25=200000"
-var TRANSAKSI_NCOL_PENUH = 15;       // A..O
+var TRANSAKSI_NCOL_PENUH = 17;       // A..Q (termasuk kolom PINJAMAN di bawah)
 var HEADER_PENGGANTIAN = ['PENGGANTIAN', 'NOMINAL AWAL', 'TOTAL PENGGANTIAN', 'RINCIAN PENGGANTIAN'];
+
+// ---------------------------------------------------------------------------
+// PINJAMAN (kolom P..Q sheet TRANSAKSI) - lihat ADR-0016
+// ---------------------------------------------------------------------------
+var KOLOM_JENIS_PINJAMAN = 16;       // P  nama dari JENIS_PINJAMAN ('' = bukan PINJAMAN LAIN / data lama)
+var KOLOM_TAGIHAN_PINJAMAN = 17;     // Q  "JANUARI 2027=33300": yang SUDAH ditambahkan ke budget REKAP
+var HEADER_PINJAMAN = ['JENIS PINJAMAN', 'TAGIHAN PINJAMAN'];
+// Label bulan pada baris 2 sheet REKAP; dicek sebelum menulis agar tidak salah kolom.
+var BULAN_REKAP = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 var CASHFLOW_SUMBER_OPTIONS = ['KAS TUNAI MAUMBI', 'KAS TUNAI PERKAMIL', 'BCA', 'BRI', 'BNI',
   'MANDIRI', 'BCA MEGA', 'BRI MEGA', 'MANDIRI MEGA', 'KAS SEWA GEDUNG',
   'KAS BIAYA DITAHAN TUNAI', 'KAS BIAYA DITAHAN BANK'];

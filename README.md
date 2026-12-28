@@ -89,7 +89,7 @@ Di editor Apps Script, pilih fungsi lalu **Run** (hasil di *Execution log*):
 
 | Fungsi | Cakupan |
 |---|---|
-| `jalankanSemuaTest` | **335 test unit domain** — murni, tidak menyentuh data nyata. Hasilnya mencetak **penanda versi** (`VERSI_APP`, saat ini `2026.12.17-a`); bila jumlah test atau versinya tidak cocok dengan baris ini, ada file yang belum tersalin ke Apps Script. |
+| `jalankanSemuaTest` | **363 test unit domain** — murni, tidak menyentuh data nyata. Hasilnya mencetak **penanda versi** (`VERSI_APP`, saat ini `2026.12.28-a`); bila jumlah test atau versinya tidak cocok dengan baris ini, ada file yang belum tersalin ke Apps Script. |
 | `cekFolderPenyimpanan` | Integrasi: izin Drive & folder inbox |
 | `cekDeteksiRekening` | Aturan sumber dana pada contoh bukti nyata |
 
@@ -317,6 +317,11 @@ centang **sudah selesai** bila tidak ada lagi yang ditunggu. NOMINAL di sheet ot
 **nominal awal − total penggantian**, jadi budget di REAL ikut terkoreksi; nominal awal, total,
 dan rinciannya tersimpan di kolom **L–O** sheet TRANSAKSI
 ([ADR-0015](docs/architecture/adr/ADR-0015-penggantian-transaksi.md)).
+
+**Pinjaman Lain:** bila SUMBER DANA = **PINJAMAN LAIN**, muncul pilihan **Shopee Paylater** /
+**Pinjaman Lainnya** (wajib). Shopee Paylater otomatis menambah nominalnya ke budget **Tagihan Shopee
+Paylater** bulan berikutnya di sheet REKAP; Edit ikut menyesuaikan. Jenis dan tagihannya tercatat di
+kolom **P–Q** sheet TRANSAKSI ([ADR-0016](docs/architecture/adr/ADR-0016-pinjaman-menambah-tagihan.md)).
 
 **Edit manual transaksi:** ketuk salah satu transaksi (ikon ✏️) untuk membuka form edit —
 POS BIAYA (combobox), KETERANGAN, NOMINAL, TANGGAL, BIAYA BULAN/TAHUN, SUMBER DANA (+Rekening

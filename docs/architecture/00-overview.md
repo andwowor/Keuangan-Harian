@@ -42,6 +42,7 @@ Tiap keputusan di bawah **disembunyikan di balik satu modul dengan antarmuka sta
 | Syarat minimal sebelum kode dari internet boleh menimpa proyek | `17_domain_sinkron.gs` — [ADR-0012](adr/ADR-0012-sinkron-kode-tarik-dari-github.md) |
 | Bukti & bobot rekomendasi KATEGORI BIAYA | `18_domain_kategori.gs` — [ADR-0014](adr/ADR-0014-rekomendasi-kategori-biaya-dari-history.md); daftar pilihan dari dropdown kolom K |
 | Cara penggantian mengurangi NOMINAL & kapan ditolak | `19_domain_penggantian.gs` — [ADR-0015](adr/ADR-0015-penggantian-transaksi.md); data di kolom L–O sheet TRANSAKSI |
+| Jenis pinjaman mana yang menambah tagihan, bulan & isi selnya | `19b_domain_pinjaman.gs` — [ADR-0016](adr/ADR-0016-pinjaman-menambah-tagihan.md); data di kolom P–Q sheet TRANSAKSI |
 | Aturan baris Setoran Owner | `12_domain_cashflow.gs` |
 | Status baca-otomatis bukti | `13_domain_inbox.gs` |
 | Spreadsheet CASHFLOW mana yang ditulisi | `12_domain_cashflow.gs` (`pilihCashflow_`) — dari tanggal transaksi, [ADR-0013](adr/ADR-0013-cashflow-dipilih-dari-tanggal-transaksi.md); `CASHFLOW_URL` tinggal cadangan bulan berjalan |

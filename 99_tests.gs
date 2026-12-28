@@ -41,6 +41,7 @@ function jalankanSemuaTest() {
   testDomainSinkron();
   testDomainKategori();
   testDomainPenggantian();
+  testDomainPinjaman();
   testDomainCashflow();
   testDomainInbox();
   // Penanda versi ikut dicetak: bila jumlah test tidak cocok dengan yang tertulis di
@@ -699,6 +700,50 @@ function testDomainKategori() {
 }
 // ============ DOMAIN: PENGGANTIAN (ADR-0015) ============
 
+function testDomainPinjaman() {
+  // --- Jenis pinjaman ---
+  _cek_('daftar pilihan', JENIS_PINJAMAN.map(function (j) { return j.nama; }), ['Shopee Paylater', 'Pinjaman Lainnya']);
+  _cek_('PINJAMAN LAIN ada di daftar sumber dana', SUMBER_DANA.indexOf(SUMBER_DANA_PINJAMAN) >= 0, true);
+  _cek_('pos tagihan ada di daftar POS', POS_BIAYA.indexOf(JENIS_PINJAMAN[0].posTagihan) >= 0, true);
+  _cek_('jenis dibakukan', jenisPinjamanTransaksi_('PINJAMAN LAIN', 'shopee paylater'), 'Shopee Paylater');
+  _cek_('sumber lain -> jenis dikosongkan', jenisPinjamanTransaksi_('GAJI', 'Shopee Paylater'), '');
+  _cekLempar_('jenis wajib', function () { jenisPinjamanTransaksi_('PINJAMAN LAIN', ''); });
+  _cekLempar_('jenis tak dikenal', function () { jenisPinjamanTransaksi_('PINJAMAN LAIN', 'Kredivo'); });
+  _cek_('transaksi lama boleh tanpa jenis', jenisPinjamanTransaksi_('PINJAMAN LAIN', '', true), '');
+
+  // --- Bulan tagihan ---
+  var t = tagihanPinjaman_('Shopee Paylater', '2026-11-19', 33300);
+  _cek_('bulan berikutnya', t, { pos: 'Tagihan Shopee Paylater', label: 'DESEMBER 2026', nominal: 33300 });
+  _cek_('Desember -> Januari tahun depan', tagihanPinjaman_('Shopee Paylater', '2026-12-31', 1).label, 'JANUARI 2027');
+  _cek_('Pinjaman Lainnya tanpa tagihan', tagihanPinjaman_('Pinjaman Lainnya', '2026-12-31', 1), null);
+  _cek_('tanpa jenis tanpa tagihan', tagihanPinjaman_('', '2026-12-31', 1), null);
+  _cekLempar_('tanggal rusak', function () { tagihanPinjaman_('Shopee Paylater', '', 1); });
+
+  // --- Catatan kolom Q ---
+  _cek_('tulis catatan', tulisTagihan_(t), 'DESEMBER 2026=33300');
+  _cek_('baca kembali', bacaTagihan_('Shopee Paylater', 'DESEMBER 2026=33300'), t);
+  _cek_('catatan kosong', bacaTagihan_('Shopee Paylater', ''), null);
+
+  // --- Langkah saat edit ---
+  var jan = { pos: t.pos, label: 'JANUARI 2027', nominal: 50000 };
+  var naik = { pos: t.pos, label: t.label, nominal: 50000 };
+  _cek_('tidak berubah -> tanpa langkah', langkahTagihan_(t, t), []);
+  _cek_('nominal naik -> selisih saja', langkahTagihan_(t, naik).map(function (l) { return l.delta; }), [16700]);
+  _cek_('pindah bulan -> kurangi lalu tambah',
+    langkahTagihan_(t, jan).map(function (l) { return l.label + l.delta; }), ['DESEMBER 2026-33300', 'JANUARI 202750000']);
+  _cek_('ganti sumber dana -> dikurangi', langkahTagihan_(t, null).map(function (l) { return l.delta; }), [-33300]);
+
+  // --- Isi sel budget ---
+  _cek_('sel kosong', isiSelDitambah_('', '', 33300), '=33300');
+  _cek_('sel angka', isiSelDitambah_(339550, '', 33300), '=339550+33300');
+  _cek_('sel formula', isiSelDitambah_(372850, '=339550+33300', 50000), '=339550+33300+50000');
+  _cek_('pengurangan membuang suku ujung', isiSelDitambah_(372850, '=339550+33300', -33300), '=339550');
+  _cek_('pengurangan di tengah', isiSelDitambah_(422850, '=339550+33300+50000', -33300), '=339550+33300+50000-33300');
+  _cek_('kembali kosong', isiSelDitambah_(33300, '=33300', -33300), '');
+  _cek_('ujung angka mirip tidak dipotong', isiSelDitambah_(133300, '=133300', -33300), '=133300-33300');
+  _cekLempar_('teks ditolak', function () { isiSelDitambah_('lunas', '', 1); });
+}
+
 function testDomainPenggantian() {
   // --- Status kolom L ---
   _cek_('kosong -> tidak ditandai', statusPenggantian_(''), '');
@@ -1050,6 +1095,7 @@ function cekModulLengkap() {
     ['18_domain_kategori', ['kataKategori_', 'modelKategori_', 'rekomendasiKategori_', 'kategoriSah_']],
     ['19_domain_penggantian', ['statusPenggantian_', 'bacaRincianPenggantian_', 'validasiPenggantian_', 'rupiahPenggantianAsing_',
                                'isiNominalBersih_', 'nominalAsliTransaksi_']],
+    ['19b_domain_pinjaman', ['jenisPinjamanTransaksi_', 'tagihanPinjaman_', 'langkahTagihan_', 'isiSelDitambah_']],
     ['20_app_transaksi', ['appendTransaction', 'updateTransaction', 'lupakanCacheHistory_']],
     ['21_app_inbox', ['uploadInbox', 'listInbox', 'analyzeInboxFile', 'inboxReadOne_']],
     ['22_app_laporan', ['getBudget', 'getBudgetMonths', 'getTransaksiList', 'auditCashflowSetoran',
@@ -1057,6 +1103,7 @@ function cekModulLengkap() {
     ['23_app_sinkron', ['sinkronDariGitHub', 'sinkronSekarang']],
     ['24_app_kategori', ['rekomendasiKategori', 'daftarKategori_', 'pastikanKategoriSah_']],
     ['25_app_penggantian', ['getPenggantian', 'simpanPenggantian', 'ringkasBarisPenggantian_', 'normalisasiPenggantianMasuk_']],
+    ['26_app_pinjaman', ['periksaLangkahTagihan_', 'terapkanTagihan_']],
     ['40_adapter_sheets', ['getSheet_', 'getPosList_', 'posDariRentang_', 'sheetsBacaTransaksi_',
                            'sheetsBacaReal_', 'sheetsSiapkanBarisBaru_', 'sheetsDaftarKategori_']],
     ['41_adapter_drive', ['getInboxFolder_', 'getInboxFile_', 'inboxImageBlob_', 'inboxGetAi_',
