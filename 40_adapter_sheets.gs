@@ -321,28 +321,34 @@ function hurufKolom_(n) {
   return s;
 }
 
+/** Pastikan judul kolom L..O (penggantian) ada. */
+function sheetsPastikanHeaderPenggantian_() {
+  sheetsPastikanHeader_(KOLOM_PENGGANTIAN, HEADER_PENGGANTIAN, 'penggantian');
+}
+
 /**
- * Pastikan judul kolom L..O ada. Hanya mengisi sel judul yang KOSONG; bila sudah berisi
+ * Pastikan judul kolom milik satu fitur ada. Hanya mengisi sel judul yang KOSONG; bila sudah berisi
  * judul lain, berhenti dengan pesan - tidak pernah menimpa isi sheet milik pemilik.
  */
-function sheetsPastikanHeaderPenggantian_() {
+function sheetsPastikanHeader_(kolom, judul, fitur) {
   var sheet = getSheet_(), hdr = findHeaderRow_(sheet);
-  var butuh = KOLOM_PENGGANTIAN + HEADER_PENGGANTIAN.length - 1;
+  var butuh = kolom + judul.length - 1;
   if (sheet.getMaxColumns() < butuh) sheet.insertColumnsAfter(sheet.getMaxColumns(), butuh - sheet.getMaxColumns());
-  var rng = sheet.getRange(hdr, KOLOM_PENGGANTIAN, 1, HEADER_PENGGANTIAN.length);
+  var rng = sheet.getRange(hdr, kolom, 1, judul.length);
   var isi = rng.getValues()[0], perlu = false;
   for (var i = 0; i < isi.length; i++) {
     var v = String(isi[i] == null ? '' : isi[i]).trim();
     if (!v) { perlu = true; continue; }
-    if (v.toUpperCase() !== HEADER_PENGGANTIAN[i]) {
-      throw new Error('Kolom ' + hurufKolom_(KOLOM_PENGGANTIAN + i) + ' sheet TRANSAKSI sudah berisi "' + v +
-        '". Fitur penggantian memakai kolom L sampai O - pindahkan isi itu dulu.');
+    if (v.toUpperCase() !== judul[i]) {
+      throw new Error('Kolom ' + hurufKolom_(kolom + i) + ' sheet TRANSAKSI sudah berisi "' + v +
+        '". Fitur ' + fitur + ' memakai kolom ' + hurufKolom_(kolom) + ' sampai ' + hurufKolom_(butuh) +
+        ' - pindahkan isi itu dulu.');
     }
   }
-  if (perlu) rng.setValues([HEADER_PENGGANTIAN]);
+  if (perlu) rng.setValues([judul]);
 }
 
-/** Satu baris TRANSAKSI A..O (nilai + formula) sebagai data biasa. */
+/** Satu baris TRANSAKSI A..Q (nilai + formula) sebagai data biasa. */
 function sheetsBacaBarisPenuh_(row) {
   return sheetsBacaBarisTransaksi_(row, TRANSAKSI_NCOL_PENUH);
 }
@@ -392,6 +398,64 @@ function sheetsTulisNominalAwal_(row, nilai) {
 function sheetsLepasPenggantian_(row) {
   getSheet_().getRange(row, KOLOM_PENGGANTIAN, 1, HEADER_PENGGANTIAN.length).clearContent();
   SpreadsheetApp.flush();
+}
+
+// ============ PINJAMAN (kolom P..Q sheet TRANSAKSI + budget REKAP) - ADR-0016 ============
+
+/** Pastikan judul kolom P..Q (pinjaman) ada. */
+function sheetsPastikanHeaderPinjaman_() {
+  sheetsPastikanHeader_(KOLOM_JENIS_PINJAMAN, HEADER_PINJAMAN, 'pinjaman');
+}
+
+/** Tulis JENIS PINJAMAN (P) dan TAGIHAN PINJAMAN (Q) satu transaksi. */
+function sheetsTulisPinjaman_(row, jenis, tagihan) {
+  getSheet_().getRange(row, KOLOM_JENIS_PINJAMAN, 1, 2).setValues([[jenis, tagihan]]);
+  SpreadsheetApp.flush();
+}
+
+/**
+ * Sel BUDGET (sheet REKAP) untuk satu POS & bulan ("JANUARI 2027"): { row, col, nilai, formula }.
+ * Kolom dicari dari label bulan di REAL (kolomnya sejajar REKAP) lalu DICOCOKKAN dengan label
+ * bulan di baris 2 REKAP; baris dicari dari nama POS di kolom B. Melempar bila tidak pasti -
+ * jangan pernah menulis budget ke sel yang salah.
+ */
+function sheetsBacaSelRekap_(pos, label) {
+  var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(REKAP_SHEET);
+  if (!sh) throw new Error('Sheet "' + REKAP_SHEET + '" tidak ditemukan.');
+  var header = sheetsBacaReal_().header, col = -1;
+  for (var i = 0; i < header.length; i++) {
+    if (String(header[i]).trim().toUpperCase() === label) { col = i + 1; break; }
+  }
+  if (col < 0) throw new Error('Kolom ' + label + ' belum ada di sheet REAL/REKAP, tagihan "' + pos + '" tidak bisa dicatat.');
+  var singkat = BULAN_REKAP[BULAN_UPPER.indexOf(label.split(' ')[0])];
+  var ada = String(sh.getRange(2, col).getValue()).trim().toUpperCase();
+  if (ada !== singkat) {
+    throw new Error('Kolom ' + hurufKolom_(col) + ' sheet REKAP berlabel "' + ada + '", bukan "' + singkat +
+      '" (' + label + ') - kolom REAL dan REKAP tidak sejajar.');
+  }
+  var b = sh.getRange(1, 2, BUDGET_BARIS_BIAYA[1], 1).getValues(), row = -1;
+  for (var k = 0; k < b.length; k++) {
+    if (String(b[k][0]).trim().toUpperCase() === pos.toUpperCase()) { row = k + 1; break; }
+  }
+  if (row < 0) throw new Error('Baris "' + pos + '" tidak ditemukan di sheet REKAP.');
+  var sel = sh.getRange(row, col);
+  return { row: row, col: col, nilai: sel.getValue(), formula: sel.getFormula() };
+}
+
+/**
+ * Tulis isi baru sel budget lalu PERIKSA hasilnya = nilai lama + delta. Bila tidak (mis. format
+ * formula berbeda), isi lama dikembalikan dan galat dilempar.
+ */
+function sheetsTulisSelRekap_(sel, isi, delta) {
+  var rng = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(REKAP_SHEET).getRange(sel.row, sel.col);
+  rng.setValue(isi);
+  SpreadsheetApp.flush();
+  var harap = (Number(sel.nilai) || 0) + delta, jadi = rng.getValue();
+  if (jadi !== '' && typeof jadi !== 'number' || Math.abs((Number(jadi) || 0) - harap) > 1) {
+    rng.setValue(sel.formula || sel.nilai);
+    SpreadsheetApp.flush();
+    throw new Error('Sel ' + hurufKolom_(sel.col) + sel.row + ' sheet REKAP tidak menghasilkan angka yang benar; isinya dikembalikan.');
+  }
 }
 
 /** Sheet REAL: header baris 1 + blok label/nilai, sebagai data biasa. */

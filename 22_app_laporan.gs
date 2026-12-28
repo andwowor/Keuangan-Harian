@@ -217,7 +217,7 @@ function getTransaksiFilters() {
 /** Daftar biaya dengan filter gabungan (semua opsional). filter = {bulan,tahun,tanggal,pos,keterangan,sumber}. */
 function getTransaksiList(filter) {
   filter = filter || {};
-  var data = sheetsBacaTransaksi_(TRANSAKSI_NCOL_PENUH); // adapter Sheets (A..O)
+  var data = sheetsBacaTransaksi_(TRANSAKSI_NCOL_PENUH); // adapter Sheets (A..Q)
   var hdr = data.hdr;
   var out = [], total = 0;
   var fPg = String(filter.penggantian || '');                         // L PENGGANTIAN
@@ -248,6 +248,7 @@ function getTransaksiList(filter) {
         nominal: nom,
         tgl: tglIso,
         sumber: String(r[6]).trim(),
+        jenisPinjaman: String(r[KOLOM_JENIS_PINJAMAN - 1] || '').trim(),
         penggantian: ringkasBarisPenggantian_(r)                    // null bila tidak ditandai
       });
     }
@@ -456,7 +457,7 @@ function auditCashflowSetoran(bulan, tahun, pin) {
     }
   }
 
-  var data = sheetsBacaTransaksi_(TRANSAKSI_NCOL_PENUH);    // adapter Sheets (A..O)
+  var data = sheetsBacaTransaksi_(TRANSAKSI_NCOL_PENUH);    // adapter Sheets (A..Q)
   var hdr = data.hdr, tz = data.tz;
   var missing = [], total = 0, matched = 0, matchedBerikut = 0, salahBulan = 0;
   var rows = data.rows;
