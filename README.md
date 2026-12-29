@@ -97,6 +97,10 @@ Sesuai §5.8: **setiap perbaikan bug didahului satu test yang gagal** di `99_tes
 
 ## Deploy pembaruan
 
+Merge ke `main` merilis otomatis lewat GitHub Actions
+([ADR-0017](docs/architecture/adr/ADR-0017-rilis-otomatis-github-actions.md), [runbook §1](docs/runbook.md)).
+Cara manual sebagai cadangan:
+
 `Deploy → Manage deployments → Edit → Version: **New version** → Deploy`.
 Menekan Save saja tidak memperbarui URL `/exec`.
 

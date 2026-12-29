@@ -2,7 +2,31 @@
 
 Cara mengoperasikan & memulihkan sistem. Standar §4.1.
 
-## 1. Deploy perubahan kode
+## 1. Rilis otomatis (ADR-0017)
+Merge ke `main` menjalankan workflow **Rilis**: test → kirim isi proyek → versi baru → deployment
+yang sama. Hasilnya di tab **Actions**. Naikkan `VERSI_APP` dan jalankan `tools/buat-manifest.sh`
+seperti biasa. Bila workflow mati, pakai cara manual di §1a.
+
+### 1b. Rahasia (sekali pasang)
+GitHub → Settings → Environments → `produksi`, dibatasi ke cabang `main`: `GOOGLE_CLIENT_ID`,
+`GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`, `SCRIPT_ID`, dan `DEPLOYMENT_ID` (hanya bila ada
+lebih dari satu deployment web app).
+
+Refresh token dibuat di <https://developers.google.com/oauthplayground> memakai client milik sendiri
+(ikon roda gigi → *Use your own OAuth credentials*), dengan scope:
+`https://www.googleapis.com/auth/script.projects https://www.googleapis.com/auth/script.deployments`
+
+| Gejala di log | Tindakan |
+|---|---|
+| `invalid_grant` | Izin dicabut atau tidak dipakai 6 bulan: buat refresh token baru, ganti rahasianya |
+| `invalid_client` / `deleted_client` | Client salah atau terhapus karena 6 bulan tidak dipakai: buat client baru |
+| `User has not enabled the Apps Script API` | Nyalakan di <https://script.google.com/home/usersettings> |
+| `izin Google baru` | Jalankan satu fungsi di editor → Allow, lalu ulangi job |
+| Batas jumlah versi tercapai | Hapus versi lama di editor → Project History |
+
+**Mencabut akses:** <https://myaccount.google.com/connections> → hapus akses aplikasinya.
+
+### 1a. Cara manual (cadangan)
 
 **Disarankan (satu perintah, anti-lupa berkas):**
 ```bash

@@ -1,6 +1,6 @@
 # ADR-0012: Kode ditarik proyek Apps Script sendiri dari GitHub
 Tanggal   : 2026-08-29
-Status    : Accepted
+Status    : Accepted; larangan deploy otomatis digantikan [ADR-0017](ADR-0017-rilis-otomatis-github-actions.md)
 
 ## Konteks
 Setiap perubahan harus disalin-tempel manual ke editor Apps Script, berkas demi berkas.
