@@ -1,6 +1,6 @@
 # ADR-0017: Rilis otomatis dari GitHub Actions
 Tanggal   : 2026-12-29
-Status    : Accepted. Belum terbukti pada proyek nyata sampai rilis pertama lewat jalur ini berhasil.
+Status    : Accepted. Terbukti 2026-12-29: 2026.12.29-a terpasang sebagai versi Apps Script 58.
 
 ## Konteks
 ADR-0012 menyisakan dua langkah manual: Sinkronkan dan Deploy → New version. Pemilik meminta
