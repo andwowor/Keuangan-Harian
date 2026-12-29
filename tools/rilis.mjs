@@ -49,11 +49,27 @@ export function versiMundur(baru, lama) {
   return b[2] < l[2];
 }
 
+/** Rahasia yang disalin dari panel JSON ikut membawa kutip, `\\/`, atau spasi: dibuang. */
+export const bersihRahasia = (v) => String(v || '').replace(/\\\//g, '/').replace(/[\s"',]/g, '');
+
+/** Jenis isi GOOGLE_REFRESH_TOKEN, TANPA membocorkan nilainya (log publik). */
+export function jenisToken(t) {
+  if (t.startsWith('ya29.')) return 'isinya Access token, bukan Refresh token';
+  if (/^4(\/|%2F)/i.test(t)) return 'isinya Authorization code, bukan Refresh token';
+  if (/\.apps\.googleusercontent\.com$/.test(t)) return 'isinya Client ID, bukan Refresh token';
+  if (t.startsWith('GOCSPX-')) return 'isinya Client secret, bukan Refresh token';
+  if (/^1%2F/i.test(t)) return 'isinya masih berkode URL (%2F)';
+  if (!t.startsWith('1//')) return 'awalannya bukan 1//';
+  return t.length < 60 ? 'awalannya benar tetapi terlalu pendek, mungkin terpotong' : 'bentuknya wajar';
+}
+
 export async function rilis({ env, fetch, log, tunda = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
   for (const n of ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_REFRESH_TOKEN', 'SCRIPT_ID']) {
     if (!String(env[n] || '').trim()) throw new Error(`Rahasia ${n} belum diisi di environment "Produksi1".`);
   }
-  const rahasia = (n) => String(env[n] || '').trim();
+  const rahasia = (n) => bersihRahasia(env[n]);
+
+  for (const n of ['GOOGLE_CLIENT_SECRET', 'GOOGLE_REFRESH_TOKEN', 'SCRIPT_ID']) log('::add-mask::' + rahasia(n));
 
   const domain = muatDomain();
   const manifest = JSON.parse(fs.readFileSync(path.join(AKAR, 'sync-manifest.json'), 'utf8'));
@@ -69,8 +85,10 @@ export async function rilis({ env, fetch, log, tunda = (ms) => new Promise((r) =
   });
   const tok = await tr.json().catch(() => ({}));
   if (!tr.ok || !tok.access_token) {
-    throw new Error(`Google menolak izin (${tok.error || 'HTTP ' + tr.status}). ` +
-      (tok.error === 'invalid_grant' ? 'Izin dicabut atau kedaluwarsa: ulangi langkah refresh token di runbook §1b.' : ''));
+    throw new Error(`Google menolak izin (${tok.error || 'HTTP ' + tr.status}: ${tok.error_description || '-'}). ` +
+      `GOOGLE_REFRESH_TOKEN: ${jenisToken(rahasia('GOOGLE_REFRESH_TOKEN'))}. ` +
+      `GOOGLE_CLIENT_ID: ${/^\d+-\w+\.apps\.googleusercontent\.com$/.test(rahasia('GOOGLE_CLIENT_ID')) ? 'bentuknya wajar' : 'bentuknya tidak wajar'}. ` +
+      'Lihat runbook §1b.');
   }
   log('::add-mask::' + tok.access_token);
 

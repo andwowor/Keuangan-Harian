@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { rilis, versiMundur } from './rilis.mjs';
+import { rilis, versiMundur, bersihRahasia, jenisToken } from './rilis.mjs';
 
 const ENV = { GOOGLE_CLIENT_ID: 'c', GOOGLE_CLIENT_SECRET: 's', GOOGLE_REFRESH_TOKEN: 'r', SCRIPT_ID: 'SCRIPTX', GITHUB_SHA: 'abcdef123' };
 const m = JSON.parse(fs.readFileSync(new URL('../sync-manifest.json', import.meta.url)));
@@ -115,4 +115,15 @@ test('SCRIPT_ID proyek lain: tidak menulis apa pun', async () => {
   const g = google({ versi: { 5: lain }, kepala: lain });
   await assert.rejects(g.jalan(), /bukan Keuangan Harian/);
   assert.deepEqual(g.tulis, []);
+});
+
+test('rahasia salah salin dibersihkan atau dikenali tanpa membocorkan nilainya', async () => {
+  assert.equal(bersihRahasia(' "1\\/\\/0abc",\n'), '1//0abc');
+  assert.match(jenisToken('ya29.x'), /Access token/);
+  assert.match(jenisToken('4/0x'), /Authorization code/);
+  assert.match(jenisToken('1//0abc'), /terlalu pendek/);
+  assert.equal(jenisToken('1//0' + 'a'.repeat(90)), 'bentuknya wajar');
+  const token = new Response('{"error":"invalid_grant","error_description":"Bad Request"}', { status: 400 });
+  await assert.rejects(google({ token }).jalan({ ...ENV, GOOGLE_REFRESH_TOKEN: 'ya29.RAHASIA' }),
+    (e) => /Bad Request.*Access token/.test(e.message) && !/RAHASIA/.test(e.message));
 });
