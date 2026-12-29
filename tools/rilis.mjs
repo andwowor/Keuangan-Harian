@@ -19,14 +19,18 @@ export function muatDomain() {
   return ctx;
 }
 
-const rapi = (s) => String(s || '').replace(/\r\n/g, '\n').trimEnd();
+const urut = (o) => (o && typeof o === 'object' && !Array.isArray(o)
+  ? Object.fromEntries(Object.keys(o).sort().map((k) => [k, urut(o[k])])) : o);
+// Google menulis ulang format appsscript.json, jadi berkas itu dibandingkan isinya.
+const rapi = (f) => (f.name === 'appsscript' ? JSON.stringify(urut(JSON.parse(f.source || '{}')))
+  : String(f.source || '').replace(/\r\n/g, '\n').trimEnd());
 const bersih = (files) => (files || []).map((f) => ({ name: f.name, type: f.type, source: f.source || '' }));
 const versiDari = (domain, files) => domain.cariVersiApp_((files.find((f) => f.name === '00_config') || {}).source);
 
 /** Berkas repo yang isinya berbeda dari `files` (spasi di ujung diabaikan). */
 function beda(files, repo) {
-  const peta = new Map(files.map((f) => [f.name, rapi(f.source)]));
-  return repo.filter((f) => peta.get(f.name) !== rapi(f.source)).map((f) => f.name);
+  const peta = new Map(files.map((f) => [f.name, rapi(f)]));
+  return repo.filter((f) => peta.get(f.name) !== rapi(f)).map((f) => f.name);
 }
 
 function scopeBaru(files, repo) {

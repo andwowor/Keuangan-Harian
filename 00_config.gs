@@ -11,14 +11,15 @@
  * ke editor Apps Script. Dicetak oleh jalankanSemuaTest agar ketahuan bila ada file
  * yang belum tersalin - gejalanya: jumlah test tidak sesuai, atau fungsi baru "not defined".
  */
-var VERSI_APP = '2026.12.28-a';
+var VERSI_APP = '2026.12.29-a';
 
 // ---------------------------------------------------------------------------
 // SINKRONISASI KODE DARI GITHUB (menu Setelan)
 // ---------------------------------------------------------------------------
 // Sumber kebenaran kode ada di repositori; proyek Apps Script menariknya sendiri.
 // Cabang ditulis eksplisit supaya proyek tidak pernah diam-diam mengambil kode dari
-// cabang lain. DEPLOY tetap manual - sinkron hanya mengganti isi proyek.
+// cabang lain. Rilis biasa berjalan dari GitHub Actions (ADR-0017); sinkron ini cadangannya
+// dan hanya mengganti isi proyek, tidak men-deploy.
 var GITHUB_OWNER = 'andwowor';
 var GITHUB_REPO = 'Keuangan-Harian';
 var GITHUB_BRANCH = 'main';

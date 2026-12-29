@@ -51,8 +51,12 @@ test('rilis memperbarui deployment yang sama dan mempertahankan berkas pemilik',
   assert.doesNotMatch(terbuka, /TOKEN|SCRIPTX|HIDUP|https:\/\/exec/);
 });
 
-test('sudah sama: tidak menulis apa pun', async () => {
-  const g = google({ versi: { 5: REPO }, kepala: REPO });
+test('sudah sama, walau Google menulis ulang format appsscript.json: tidak menulis apa pun', async () => {
+  const sama = REPO.map((f) => {
+    if (f.name !== 'appsscript') return f;
+    return { ...f, source: JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(f.source)).reverse())) };
+  });
+  const g = google({ versi: { 5: sama }, kepala: sama });
   assert.equal(await g.jalan(), 'sama');
   assert.deepEqual(g.tulis, []);
 });
