@@ -15,7 +15,7 @@ Dua keberatan ADR-0012 dijawab begini:
 - **Izin mati tiap 7 hari** hanya berlaku untuk client OAuth berstatus *Testing*. Client di sini
   dibuat di project *Personal mode*, yang bebas batas itu. Project itu milik client, BUKAN dipasang
   ke proyek Apps Script, jadi larangan ADR-0012 mengganti Cloud project tetap dipatuhi.
-- **Token di repo publik**: disimpan di environment `produksi` yang hanya melayani cabang `main`,
+- **Token di repo publik**: disimpan di environment `Produksi1` yang hanya melayani cabang `main`,
   dengan scope `script.projects` + `script.deployments` saja.
 
 ## Alternatif yang ditolak
