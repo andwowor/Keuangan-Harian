@@ -89,13 +89,17 @@ Di editor Apps Script, pilih fungsi lalu **Run** (hasil di *Execution log*):
 
 | Fungsi | Cakupan |
 |---|---|
-| `jalankanSemuaTest` | **363 test unit domain** — murni, tidak menyentuh data nyata. Hasilnya mencetak **penanda versi** (`VERSI_APP`, saat ini `2026.12.28-a`); bila jumlah test atau versinya tidak cocok dengan baris ini, ada file yang belum tersalin ke Apps Script. |
+| `jalankanSemuaTest` | **363 test unit domain** — murni, tidak menyentuh data nyata. Hasilnya mencetak **penanda versi** (`VERSI_APP`, saat ini `2026.12.29-a`); bila jumlah test atau versinya tidak cocok dengan baris ini, ada file yang belum tersalin ke Apps Script. |
 | `cekFolderPenyimpanan` | Integrasi: izin Drive & folder inbox |
 | `cekDeteksiRekening` | Aturan sumber dana pada contoh bukti nyata |
 
 Sesuai §5.8: **setiap perbaikan bug didahului satu test yang gagal** di `99_tests.gs`.
 
 ## Deploy pembaruan
+
+Merge ke `main` merilis otomatis lewat GitHub Actions
+([ADR-0017](docs/architecture/adr/ADR-0017-rilis-otomatis-github-actions.md), [runbook §1](docs/runbook.md)).
+Cara manual sebagai cadangan:
 
 `Deploy → Manage deployments → Edit → Version: **New version** → Deploy`.
 Menekan Save saja tidak memperbarui URL `/exec`.

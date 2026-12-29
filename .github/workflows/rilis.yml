@@ -1,0 +1,38 @@
+# Uji setiap PR; setelah masuk main, rilis ke Apps Script (ADR-0017).
+name: Rilis
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths: ['*.gs', 'Index.html', 'appsscript.json', 'sync-manifest.json', 'tools/**', '.github/workflows/rilis.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  uji:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with: { persist-credentials: false }
+      - run: node tools/uji.mjs
+      - run: node --test tools/rilis.test.mjs
+
+  rilis:
+    needs: uji
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Rahasia hanya ada di environment ini, yang dibatasi ke cabang main.
+    environment: produksi
+    concurrency: { group: rilis, cancel-in-progress: false }
+    steps:
+      - uses: actions/checkout@v5
+        with: { persist-credentials: false }
+      - run: node tools/rilis.mjs
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+          SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
+          DEPLOYMENT_ID: ${{ secrets.DEPLOYMENT_ID }}
