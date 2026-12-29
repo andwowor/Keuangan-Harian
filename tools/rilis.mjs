@@ -51,7 +51,7 @@ export function versiMundur(baru, lama) {
 
 export async function rilis({ env, fetch, log, tunda = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
   for (const n of ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_REFRESH_TOKEN', 'SCRIPT_ID']) {
-    if (!String(env[n] || '').trim()) throw new Error(`Rahasia ${n} belum diisi di environment "produksi".`);
+    if (!String(env[n] || '').trim()) throw new Error(`Rahasia ${n} belum diisi di environment "Produksi1".`);
   }
   const rahasia = (n) => String(env[n] || '').trim();
 

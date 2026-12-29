@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # Rahasia hanya ada di environment ini, yang dibatasi ke cabang main.
-    environment: produksi
+    environment: Produksi1
     concurrency: { group: rilis, cancel-in-progress: false }
     steps:
       - uses: actions/checkout@v5

@@ -8,7 +8,7 @@ yang sama. Hasilnya di tab **Actions**. Naikkan `VERSI_APP` dan jalankan `tools/
 seperti biasa. Bila workflow mati, pakai cara manual di §1a.
 
 ### 1b. Rahasia (sekali pasang)
-GitHub → Settings → Environments → `produksi`, dibatasi ke cabang `main`: `GOOGLE_CLIENT_ID`,
+GitHub → Settings → Environments → `Produksi1`, dibatasi ke cabang `main`: `GOOGLE_CLIENT_ID`,
 `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`, `SCRIPT_ID`, dan `DEPLOYMENT_ID` (hanya bila ada
 lebih dari satu deployment web app).
 
