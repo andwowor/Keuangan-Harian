@@ -89,7 +89,7 @@ Di editor Apps Script, pilih fungsi lalu **Run** (hasil di *Execution log*):
 
 | Fungsi | Cakupan |
 |---|---|
-| `jalankanSemuaTest` | **363 test unit domain** — murni, tidak menyentuh data nyata. Hasilnya mencetak **penanda versi** (`VERSI_APP`, saat ini `2026.12.29-a`); bila jumlah test atau versinya tidak cocok dengan baris ini, ada file yang belum tersalin ke Apps Script. |
+| `jalankanSemuaTest` | **367 test unit domain** — murni, tidak menyentuh data nyata. Hasilnya mencetak **penanda versi** (`VERSI_APP`, saat ini `2027.01.02-a`); bila jumlah test atau versinya tidak cocok dengan baris ini, ada file yang belum tersalin ke Apps Script. |
 | `cekFolderPenyimpanan` | Integrasi: izin Drive & folder inbox |
 | `cekDeteksiRekening` | Aturan sumber dana pada contoh bukti nyata |
 
@@ -257,7 +257,7 @@ Folder penyimpanan diatur lewat konstanta `INBOX_FOLDER_ID` di `00_config.gs`.
 ## Menu "Sisa Budget"
 
 Menu **📊 Budget** adalah **tampilan pertama saat aplikasi dibuka** (diatur lewat
-konstanta `TAB_AWAL` di `Index.html`). Menampilkan kondisi keuangan bulanan dari
+`menuAwal_` di `50_inbound_webapp.gs`). Menampilkan kondisi keuangan bulanan dari
 sheet **REAL**:
 - Pilih **bulan** (otomatis dari baris 1 sheet REAL; default bulan berjalan).
 - Tombol **↻ Muat ulang** mengambil ulang angka bulan yang dipilih beserta peringatan saldo dan
@@ -394,6 +394,18 @@ masuk, karena bulan yang diperiksa memang kekurangan; tetapi ditandai **⚠️**
 spreadsheet tempatnya, supaya salinan lama di sana bisa Anda hapus setelah melengkapi.
 
 ---
+
+## Widget "Upload simpanan" & "Input biaya" (Android & iPhone)
+
+Widget di layar utama berisi dua tombol, masing-masing membuka aplikasi di menunya setelah PIN:
+
+- **Upload simpanan** → `https://andwowor.github.io/Keuangan-Harian/?menu=simpanan`
+- **Input biaya** → `https://andwowor.github.io/Keuangan-Harian/?menu=input`
+
+Widget tidak menyimpan PIN maupun URL Apps Script, dan tidak dapat menerima berkas sendiri
+(batas sistem Android/iOS). Parameter `menu` juga menerima `budget`, `daftar`, `pengaturan`;
+nilai lain diabaikan. Di Android, kedua pintasan yang sama muncul saat ikon aplikasi yang
+dipasang dari Chrome ditekan lama.
 
 ## Widget home screen (via app pihak ketiga)
 

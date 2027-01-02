@@ -12,11 +12,21 @@ function doGet(e) {
   var p = (e && e.parameter) || {};
   if (p.api === 'summary') return widgetJson_(p.token);
   if (p.view === 'widget') return widgetPage_(p.token);
-  return HtmlService.createTemplateFromFile('Index')
-    .evaluate()
+  var halaman = HtmlService.createTemplateFromFile('Index');
+  halaman.menuAwal = menuAwal_(p.menu);
+  return halaman.evaluate()
     .setTitle('Keuangan Harian')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+/**
+ * Menu pertama setelah PIN: ...exec?menu=simpanan (dipakai widget & pintasan HP).
+ * Nilai di luar daftar diabaikan, jadi alamat tidak bisa menyisipkan teks ke halaman.
+ */
+function menuAwal_(menu) {
+  var m = String(menu || '').toLowerCase();
+  return ['budget', 'input', 'simpanan', 'daftar', 'pengaturan'].indexOf(m) !== -1 ? m : 'budget';
 }
 
 /** Menyisipkan file HTML lain ke dalam template (dipakai bila perlu). */

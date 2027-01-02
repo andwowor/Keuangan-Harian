@@ -102,6 +102,9 @@
         document.getElementById('setup').style.display = 'flex';
       } else {
         app.style.display = 'block';
+        // Widget/pintasan HP membuka ?menu=simpanan: teruskan ke Apps Script (divalidasi di sana).
+        var menu = new URLSearchParams(location.search).get('menu');
+        if (menu) u += (u.indexOf('?') < 0 ? '?' : '&') + 'menu=' + encodeURIComponent(menu);
         app.src = u;
         document.getElementById('gear').style.display = 'block';
         // Bila halaman Apps Script tidak termuat, tampilkan penjelasan - jangan layar kosong.

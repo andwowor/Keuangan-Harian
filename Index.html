@@ -787,7 +787,8 @@
 
   <script>
     // Menu yang tampil pertama saat aplikasi dibuka: 'budget' | 'input' | 'simpanan' | 'daftar' | 'pengaturan'
-    var TAB_AWAL = 'budget';
+    // Ditentukan server dari ?menu=... (menuAwal_), bawaan 'budget'.
+    var TAB_AWAL = '<?= menuAwal ?>';
 
     var CFG = null;
     var currentDataUrl = null;
