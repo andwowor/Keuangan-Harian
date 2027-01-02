@@ -554,12 +554,10 @@
           </span>
         </div>
         <div id="ucHubung" class="ask-hint hidden" style="margin-top:8px">
-          Widget masih meminta URL? Ketuk <b>Hubungkan widget</b>. Bila yang terbuka bukan Chrome, pakai <b>Salin tautan</b> lalu tempel di Chrome.
+          Widget masih meminta URL? Ketuk <b>Salin tautan</b>, ketuk widget, lalu tempel di kotak yang meminta URL. Cukup sekali.
           Tautan ini rahasia, jangan dibagikan.
-          <div class="row-btns" style="margin-top:8px">
-            <button class="btn-ghost" onclick="ucSalin()">Salin tautan</button>
-            <a id="ucTaut" class="btn-primary" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;border-radius:12px;font-weight:600;font-size:15px;text-decoration:none">Hubungkan widget</a>
-          </div>
+          <input id="ucTaut" readonly style="margin-top:8px" onclick="this.select()">
+          <button class="btn-primary" style="margin-top:8px" onclick="ucSalin()">Salin tautan</button>
         </div>
       </div>
 
@@ -1850,21 +1848,19 @@
       ucPesan('Mengaktifkan…');
       google.script.run.withSuccessHandler(function (d) {
         // Bagian setelah # tidak pernah dikirim ke server; halaman pembungkus langsung menghapusnya.
-        document.getElementById('ucTaut').href = SHELL + '/Keuangan-Harian/?menu=simpanan#u=' + encodeURIComponent(d.url) + '&k=' + d.kunci;
+        document.getElementById('ucTaut').value = SHELL + '/Keuangan-Harian/?menu=simpanan#u=' + encodeURIComponent(d.url) + '&k=' + d.kunci;
         document.getElementById('ucHubung').classList.remove('hidden');
         window.top.postMessage({ kh: 'kunci-upload', kunci: d.kunci }, SHELL);
         _ucTunggu = setTimeout(function () {
-          ucPesan('Satu langkah lagi: ketuk Hubungkan widget di bawah.');
+          ucPesan('Satu langkah lagi: ketuk Salin tautan di bawah.');
         }, 3000);
       }).withFailureHandler(function (e) { ucPesan('⚠️ ' + (e.message || e)); }).bahanUploadCepat(window._pin);
     }
     function ucSalin() {
-      var t = document.createElement('textarea');
-      t.value = document.getElementById('ucTaut').href;
-      document.body.appendChild(t); t.select();
-      var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
-      t.remove();
-      ucPesan(ok ? 'Tautan tersalin. Tempel di kolom alamat Chrome.' : '⚠️ Gagal menyalin. Tekan lama Hubungkan widget, lalu Salin alamat tautan.');
+      var t = document.getElementById('ucTaut'), ok = false;
+      t.focus(); t.select();
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      ucPesan(ok ? 'Tautan tersalin. Sekarang ketuk widget, lalu tempel di kotak URL.' : '⚠️ Gagal menyalin. Tekan lama kotak tautan, lalu pilih Salin.');
     }
     function ucCabut() {
       ibShowModal('Cabut upload cepat?', 'Upload tanpa PIN berhenti di <b>semua HP</b> sampai diaktifkan lagi.', 'Cabut', 'Batal', function () {

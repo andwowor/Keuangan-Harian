@@ -45,8 +45,8 @@
     <div class="box">
       <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="1.5" y="1.5" width="61" height="61" rx="17" fill="#21222D" stroke="rgba(169,223,216,.28)"/><rect x="14" y="36" width="9" height="15" rx="4.5" fill="#20AEF3"/><rect x="27.5" y="28" width="9" height="23" rx="4.5" fill="#7FCFC4"/><rect x="41" y="24" width="9" height="27" rx="4.5" fill="#A9DFD8"/><circle cx="45.5" cy="17" r="10.5" fill="#A9DFD8"/><text x="45.5" y="21.2" text-anchor="middle" font-size="11" font-weight="800" fill="#10231F" font-family="Inter,Arial,sans-serif">Rp</text></svg>
       <h1>Keuangan Harian</h1>
-      <p>Tempel <b>Web app URL</b> Apps Script Anda (yang berakhiran <code>/exec</code>).</p><p style="font-size:12px">Lupa URL-nya? Buka editor Apps Script → <b>Deploy</b> → <b>Manage deployments</b> → salin <b>Web app URL</b>.</p>
-      <input id="url" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec">
+      <p>Tempel <b>tautan penghubung</b>: buka aplikasi dari ikonnya → menu <b>Simpanan</b> → <b>Aktifkan</b> → <b>Salin tautan</b>.</p><p style="font-size:12px">Aplikasi belum terpasang? Tempel <b>Web app URL</b> yang berakhiran <code>/exec</code>, dari editor Apps Script → <b>Deploy</b> → <b>Manage deployments</b>.</p>
+      <input id="url" type="url" autocomplete="off" placeholder="Tempel di sini">
       <button onclick="saveUrl()">Simpan & Buka</button>
       <p id="err" class="err"></p>
     </div>
@@ -112,8 +112,14 @@
     function openSetup() { sembunyikanGagal(); document.getElementById('url').value = getUrl(); document.getElementById('setup').style.display = 'flex'; }
     function saveUrl() {
       var u = document.getElementById('url').value.trim();
+      // Tautan penghubung dari aplikasi: sekali tempel mengisi URL sekaligus kunci upload.
+      if (u.indexOf('#') > 0 && u.indexOf(location.origin + location.pathname.replace(/index\.html$/, '')) === 0) {
+        var galat = simpanTautan(new URLSearchParams(u.split('#')[1]));
+        if (galat) { document.getElementById('err').textContent = galat; return; }
+        location.reload(); return;
+      }
       if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec\b/.test(u)) {
-        document.getElementById('err').textContent = 'URL harus dari Apps Script dan berakhiran /exec.'; return;
+        document.getElementById('err').textContent = 'Tempel tautan penghubung, atau URL Apps Script yang berakhiran /exec.'; return;
       }
       localStorage.setItem('appUrl', u); location.reload();
     }
@@ -128,16 +134,21 @@
       e.source.postMessage({ kh: 'kunci-diterima' }, e.origin);
     });
 
-    // Tautan "Hubungkan widget" dari aplikasi: #u=<URL /exec>&k=<kunci>. Langsung dihapus dari alamat.
+    function simpanTautan(h) {
+      var u = h.get('u') || '', k = h.get('k') || '';
+      if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u) || !/^[0-9a-f]{64}$/.test(k)) return 'Tautan tidak lengkap. Salin ulang dari aplikasi.';
+      localStorage.setItem('appUrl', u); localStorage.setItem('kunciUpload', k);
+      return '';
+    }
+    // Tautan penghubung dari aplikasi: #u=<URL /exec>&k=<kunci>. Langsung dihapus dari alamat.
     // URL yang sudah tersimpan tidak pernah diganti lewat tautan, supaya tautan orang lain
     // tidak bisa membelokkan aplikasi ke tempat lain.
     function terimaTautan() {
       var h = new URLSearchParams(location.hash.slice(1)), u = h.get('u') || '', k = h.get('k') || '';
       if (!u && !k) return '';
       history.replaceState(null, '', location.pathname + location.search);
-      if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u) || !/^[0-9a-f]{64}$/.test(k)) return 'Tautan tidak lengkap. Ulangi dari aplikasi.';
       if (getUrl() && getUrl() !== u) return 'HP ini sudah terhubung ke alamat lain. Ganti URL lewat tombol ⚙ di aplikasi.';
-      localStorage.setItem('appUrl', u); localStorage.setItem('kunciUpload', k);
+      var galat = simpanTautan(h); if (galat) return galat;
       return 'Widget sudah terhubung. Anda bisa langsung upload.';
     }
 
