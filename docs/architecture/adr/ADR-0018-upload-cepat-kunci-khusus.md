@@ -14,6 +14,9 @@ pemilih berkas setelah ketukan di halaman, dan aplikasi meminta PIN di setiap pe
   ke penyimpanan browser HP itu dengan `postMessage` yang asalnya diperiksa di kedua sisi.
 - Kunci hanya bisa menambah gambar. Jawaban server hanya status, tanpa nama atau isi bukti.
 
+- Browser widget yang belum menyimpan URL dihubungkan lewat tautan `#u=...&k=...` dari aplikasi.
+  Bagian `#` tidak dikirim ke server dan langsung dihapus dari alamat; URL yang sudah tersimpan
+  tidak pernah ditimpa tautan. Tautan berisi kunci upload, jadi diperlakukan rahasia.
 - Setelah terkirim hanya muncul pemberitahuan berhasil; ketukan padanya memanggil `window.close()`.
   Bila browser menolak, halaman memberi tahu bahwa tab boleh ditutup.
 

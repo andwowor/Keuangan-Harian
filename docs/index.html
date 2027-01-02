@@ -128,6 +128,19 @@
       e.source.postMessage({ kh: 'kunci-diterima' }, e.origin);
     });
 
+    // Tautan "Hubungkan widget" dari aplikasi: #u=<URL /exec>&k=<kunci>. Langsung dihapus dari alamat.
+    // URL yang sudah tersimpan tidak pernah diganti lewat tautan, supaya tautan orang lain
+    // tidak bisa membelokkan aplikasi ke tempat lain.
+    function terimaTautan() {
+      var h = new URLSearchParams(location.hash.slice(1)), u = h.get('u') || '', k = h.get('k') || '';
+      if (!u && !k) return '';
+      history.replaceState(null, '', location.pathname + location.search);
+      if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u) || !/^[0-9a-f]{64}$/.test(k)) return 'Tautan tidak lengkap. Ulangi dari aplikasi.';
+      if (getUrl() && getUrl() !== u) return 'HP ini sudah terhubung ke alamat lain. Ganti URL lewat tombol ⚙ di aplikasi.';
+      localStorage.setItem('appUrl', u); localStorage.setItem('kunciUpload', k);
+      return 'Widget sudah terhubung. Anda bisa langsung upload.';
+    }
+
     // Sama dengan ibShrink di Index.html, supaya deteksi duplikat (MD5) tetap cocok.
     function perkecil(file) {
       return new Promise(function (ok, gagal) {
@@ -207,9 +220,13 @@
     }
 
     (function () {
-      var u = getUrl(), q = new URLSearchParams(location.search);
+      var kabar = terimaTautan(), u = getUrl(), q = new URLSearchParams(location.search);
       if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
-      if (u && q.get('menu') === 'simpanan' && !q.get('penuh') && localStorage.getItem('kunciUpload')) return layarCepat();
+      if (u && q.get('menu') === 'simpanan' && !q.get('penuh') && localStorage.getItem('kunciUpload')) {
+        document.getElementById('cStatus').textContent = kabar;
+        return layarCepat();
+      }
+      if (kabar) alert(kabar);
       var app = document.getElementById('app');
       if (!u) {
         // Belum ada URL: sembunyikan iframe agar tidak menutupi kotak setup.

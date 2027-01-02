@@ -1135,7 +1135,7 @@ function cekModulLengkap() {
                                'cacheAmbil_', 'cacheSimpan_']],
     ['45_adapter_github', ['githubManifest_', 'githubAmbilTeks_']],
     ['46_adapter_script_api', ['scriptBacaKonten_', 'scriptTulisKonten_', 'scriptBuatVersi_']],
-    ['50_inbound_webapp', ['doGet', 'getConfig', 'include', 'menuAwal_', 'doPost']],
+    ['50_inbound_webapp', ['doGet', 'getConfig', 'include', 'menuAwal_', 'doPost', 'bahanUploadCepat']],
     ['90_triggers', ['autoReadInbox', 'setupAutoRead', 'autoReadStatus',
                      'reviewHarianJalan', 'setupReviewHarian', 'reviewHarianStatus']],
     ['99_tests', ['jalankanSemuaTest', 'cekStrukturReal', 'daftarSheet', 'cekModulLengkap']]
