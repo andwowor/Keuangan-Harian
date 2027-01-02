@@ -30,6 +30,12 @@ function doPost(e) {
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
 
+/** Bahan tautan penghubung widget: alamat /exec deployment ini + kunci khusus upload. Butuh PIN. */
+function bahanUploadCepat(pin) {
+  var kunci = ambilKunciUpload(pin);          // memeriksa PIN
+  return { kunci: kunci, url: ScriptApp.getService().getUrl() };
+}
+
 /**
  * Menu pertama setelah PIN: ...exec?menu=simpanan (dipakai widget & pintasan HP).
  * Nilai di luar daftar diabaikan, jadi alamat tidak bisa menyisipkan teks ke halaman.
