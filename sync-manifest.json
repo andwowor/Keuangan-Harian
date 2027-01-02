@@ -1,7 +1,7 @@
 {
-  "versi": "2027.01.02-c",
+  "versi": "2027.01.02-d",
   "cabang": "main",
-  "dibuat": "2027-01-02T07:36:01Z",
+  "dibuat": "2027-01-02T07:46:44Z",
   "berkas": [
     "00_config.gs",
     "05_shared.gs",

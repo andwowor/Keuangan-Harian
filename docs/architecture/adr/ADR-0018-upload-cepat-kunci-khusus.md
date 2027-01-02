@@ -17,6 +17,8 @@ pemilih berkas setelah ketukan di halaman, dan aplikasi meminta PIN di setiap pe
 - Browser widget yang belum menyimpan URL dihubungkan lewat tautan `#u=...&k=...` dari aplikasi.
   Bagian `#` tidak dikirim ke server dan langsung dihapus dari alamat; URL yang sudah tersimpan
   tidak pernah ditimpa tautan. Tautan berisi kunci upload, jadi diperlakukan rahasia.
+- Tautan itu ditempel di layar URL, bukan diketuk dari aplikasi: Android membuka tautan dalam
+  cakupan PWA di PWA itu sendiri, sehingga tidak pernah sampai ke browser widget.
 - Setelah terkirim hanya muncul pemberitahuan berhasil; ketukan padanya memanggil `window.close()`.
   Bila browser menolak, halaman memberi tahu bahwa tab boleh ditutup.
 
