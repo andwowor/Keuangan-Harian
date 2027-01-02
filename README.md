@@ -89,7 +89,7 @@ Di editor Apps Script, pilih fungsi lalu **Run** (hasil di *Execution log*):
 
 | Fungsi | Cakupan |
 |---|---|
-| `jalankanSemuaTest` | **367 test unit domain** — murni, tidak menyentuh data nyata. Hasilnya mencetak **penanda versi** (`VERSI_APP`, saat ini `2027.01.02-a`); bila jumlah test atau versinya tidak cocok dengan baris ini, ada file yang belum tersalin ke Apps Script. |
+| `jalankanSemuaTest` | **373 test unit domain** — murni, tidak menyentuh data nyata. Hasilnya mencetak **penanda versi** (`VERSI_APP`, saat ini `2027.01.02-b`); bila jumlah test atau versinya tidak cocok dengan baris ini, ada file yang belum tersalin ke Apps Script. |
 | `cekFolderPenyimpanan` | Integrasi: izin Drive & folder inbox |
 | `cekDeteksiRekening` | Aturan sumber dana pada contoh bukti nyata |
 
@@ -401,6 +401,10 @@ Widget di layar utama berisi dua tombol, masing-masing membuka aplikasi di menun
 
 - **Upload simpanan** → `https://andwowor.github.io/Keuangan-Harian/?menu=simpanan`
 - **Input biaya** → `https://andwowor.github.io/Keuangan-Harian/?menu=input`
+
+**Upload cepat tanpa PIN** ([ADR-0018](docs/architecture/adr/ADR-0018-upload-cepat-kunci-khusus.md)):
+di menu **Simpanan** tekan **Aktifkan** sekali di tiap HP. Setelah itu tombol Upload simpanan
+membuka layar Photos / File / Kamera. **Cabut** menghentikannya di semua HP.
 
 Widget tidak menyimpan PIN maupun URL Apps Script, dan tidak dapat menerima berkas sendiri
 (batas sistem Android/iOS). Parameter `menu` juga menerima `budget`, `daftar`, `pengaturan`;

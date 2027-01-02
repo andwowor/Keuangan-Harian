@@ -11,6 +11,21 @@
  */
 function uploadInbox(dataUrl, name, pin, allowDuplicate) {
   verifyPin_(pin);
+  return simpanInbox_(dataUrl, name, allowDuplicate);
+}
+
+/**
+ * Upload cepat dari widget HP: kunci khusus, bukan PIN. Jawabannya sengaja hanya status -
+ * nama/isi bukti yang sudah ada tidak pernah dikirim ke pemegang kunci.
+ */
+function uploadInboxCepat_(dataUrl, name, kunci) {
+  verifyKunciUpload_(kunci);
+  if (String(dataUrl || '').length > UPLOAD_CEPAT_MAX) throw new Error('Gambar terlalu besar.');
+  return { ok: true, duplikat: !!simpanInbox_(dataUrl, name, false).duplicate };
+}
+
+/** Inti penyimpanan; pemanggil WAJIB sudah memeriksa PIN atau kunci upload. */
+function simpanInbox_(dataUrl, name, allowDuplicate) {
   var img = parseDataUrl_(dataUrl);
   var bytes = Utilities.base64Decode(img.data);
   var hash = inboxHashHex_(bytes);
