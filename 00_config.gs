@@ -11,7 +11,7 @@
  * ke editor Apps Script. Dicetak oleh jalankanSemuaTest agar ketahuan bila ada file
  * yang belum tersalin - gejalanya: jumlah test tidak sesuai, atau fungsi baru "not defined".
  */
-var VERSI_APP = '2027.01.02-a';
+var VERSI_APP = '2027.01.02-b';
 
 // ---------------------------------------------------------------------------
 // SINKRONISASI KODE DARI GITHUB (menu Setelan)
@@ -242,6 +242,7 @@ var INBOX_FOLDER_ID = '1jBDHlpmo-3NfzJweYSB87reE8FSfniKs';
 var INBOX_MAX_LIST = 500;  // pengaman: batas atas jumlah bukti yang didaftar sekali muat
 var INBOX_THUMB_MAX = 24;  // thumbnail awal (sisanya dimuat bertahap dari klien)
 var INBOX_THUMB_BATCH = 12; // jumlah thumbnail per permintaan susulan
+var UPLOAD_CEPAT_MAX = 12000000; // batas panjang data URL lewat doPost (sekitar 9 MB gambar)
 var INBOX_MAX_BYTES = 3500000; // di atas ini, pakai versi resolusi lebih kecil dari Drive
 var INBOX_AUTOREAD_PER_RUN = 8;   // maks. bukti dibaca per satu jalannya trigger latar belakang
 var INBOX_READNOW_MAX = 12;       // maks. bukti dibaca dalam satu panggilan "baca sekarang"

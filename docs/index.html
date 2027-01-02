@@ -33,6 +33,10 @@
     .gear { position: fixed; right: 12px; bottom: 12px; width: 42px; height: 42px; border-radius: 50%;
       background: #21222D; color: #E8E8E8; border: 1px solid rgba(255,255,255,.10); font-size: 18px;
       display: none; z-index: 5; padding: 0; }
+    button.kedua { background: #21222D; color: #E8E8E8; border: 1px solid rgba(255,255,255,.14); }
+    button:disabled { opacity: .5; }
+    #berhasil { margin: 0; border-radius: 0; background: #0E0F14; color: #FFFFFF; font-weight: 400; }
+    [hidden] { display: none !important; }
     .err { color: #FF8A8A; }
   </style>
 </head>
@@ -67,6 +71,26 @@
     </div>
   </div>
 
+  <div id="cepat" class="setup" style="display:none">
+    <div class="box">
+      <h1>Upload simpanan</h1>
+      <button id="cFoto">Photos</button>
+      <button id="cFile" class="kedua">File</button>
+      <button id="cKamera" class="kedua">Kamera</button>
+      <input id="cInFoto" type="file" accept="image/*" multiple hidden>
+      <input id="cInFile" type="file" multiple hidden>
+      <input id="cInKamera" type="file" accept="image/*" capture="environment" hidden>
+      <p id="cStatus" role="status" style="text-align:center;min-height:42px"></p>
+      <a id="cBuka" hidden href="?menu=simpanan&amp;penuh=1" style="color:#A9DFD8;font-size:13px">Buka aplikasi</a>
+    </div>
+  </div>
+
+  <button id="berhasil" class="setup" style="display:none" onclick="tutupSemua()">
+    <span class="box"><span style="display:block;font-size:44px">✅</span>
+      <b id="bJudul" role="status" style="display:block;font-size:19px;margin:10px 0 6px"></b>
+      <span id="bPesan" style="color:#A0A0A0;font-size:14px">Ketuk untuk menutup</span></span>
+  </button>
+
   <iframe id="app" title="Keuangan Harian" allow="camera; clipboard-write"></iframe>
   <button class="gear" id="gear" onclick="openSetup()" title="Ganti URL">⚙</button>
 
@@ -93,8 +117,99 @@
       }
       localStorage.setItem('appUrl', u); location.reload();
     }
+
+    // ===== UPLOAD CEPAT (ADR-0018): widget -> 1 ketukan -> Photos/File, tanpa PIN =====
+    // Kunci khusus upload dititipkan aplikasi setelah PIN; hanya bisa MENAMBAH gambar.
+    window.addEventListener('message', function (e) {
+      var d = e.data;
+      if (!/^https:\/\/[\w-]+\.googleusercontent\.com$/.test(e.origin)) return;
+      if (!d || d.kh !== 'kunci-upload' || !/^[0-9a-f]{64}$/.test(d.kunci)) return;
+      localStorage.setItem('kunciUpload', d.kunci);
+      e.source.postMessage({ kh: 'kunci-diterima' }, e.origin);
+    });
+
+    // Sama dengan ibShrink di Index.html, supaya deteksi duplikat (MD5) tetap cocok.
+    function perkecil(file) {
+      return new Promise(function (ok, gagal) {
+        var r = new FileReader();
+        r.onerror = function () { gagal(new Error('berkas tidak terbaca')); };
+        r.onload = function () {
+          var src = r.result, img = new Image();
+          img.onerror = function () { gagal(new Error('bukan gambar yang didukung')); };
+          img.onload = function () {
+            var skala = Math.min(1, 1600 / Math.max(img.width, img.height));
+            if (skala === 1 && src.length < 1200000 && /^data:image\/(png|jpe?g|gif|webp);/.test(src)) return ok(src);
+            var c = document.createElement('canvas');
+            c.width = Math.max(1, Math.round(img.width * skala)); c.height = Math.max(1, Math.round(img.height * skala));
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            ok(c.toDataURL('image/jpeg', 0.88));
+          };
+          img.src = src;
+        };
+        r.readAsDataURL(file);
+      });
+    }
+
+    async function kirimCepat(files) {
+      var status = document.getElementById('cStatus'), tombol = document.querySelectorAll('#cepat button');
+      var baru = 0, sama = 0, gagal = [];
+      tombol.forEach(function (b) { b.disabled = true; });
+      for (var i = 0; i < files.length; i++) {
+        status.textContent = 'Mengunggah ' + (i + 1) + ' dari ' + files.length + '…';
+        try {
+          var gambar = await perkecil(files[i]);
+          // text/plain: permintaan sederhana, tanpa preflight yang tidak dilayani Apps Script.
+          var r = await fetch(getUrl(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ kunci: localStorage.getItem('kunciUpload'), gambar: gambar, nama: files[i].name }) });
+          var h = await r.json();
+          if (!h.ok && h.error === 'KUNCI_DITOLAK') {
+            localStorage.removeItem('kunciUpload');
+            document.getElementById('cBuka').hidden = false;
+            status.textContent = 'Upload cepat sudah dicabut. Tekan "Buka aplikasi", lalu Aktifkan lagi di menu Simpanan.';
+            return;
+          }
+          if (!h.ok) throw new Error(h.error);
+          if (h.duplikat) sama++; else baru++;
+        } catch (e) { gagal.push((files[i].name || 'gambar') + ': ' + (e.message || e)); }
+      }
+      tombol.forEach(function (b) { b.disabled = false; });
+      if (!gagal.length) {
+        document.getElementById('bJudul').textContent = baru ? baru + ' gambar berhasil diupload' : 'Gambar sudah ada di Simpanan';
+        document.getElementById('bPesan').textContent = (baru && sama ? sama + ' sudah ada, dilewati. ' : '') + 'Ketuk untuk menutup';
+        document.getElementById('cepat').style.display = 'none';
+        document.getElementById('berhasil').style.display = 'flex';
+        return;
+      }
+      status.textContent = [baru ? '✅ ' + baru + ' tersimpan.' : '', sama ? sama + ' sudah ada, dilewati.' : '',
+        gagal.length ? '⚠️ Gagal: ' + gagal.join('; ') : ''].filter(Boolean).join(' ');
+    }
+
+    // Browser hanya mengizinkan halaman menutup tab yang riwayatnya satu halaman (dibuka widget).
+    function tutupSemua() {
+      window.close();
+      setTimeout(function () { document.getElementById('bPesan').textContent = 'Sudah selesai. Tab ini boleh ditutup.'; }, 400);
+    }
+
+    function layarCepat() {
+      // iPhone: satu tombol sudah memunculkan pilihan Photo Library / Take Photo / Choose File.
+      var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (ios) {
+        document.getElementById('cFoto').textContent = 'Pilih foto atau file';
+        document.getElementById('cFile').hidden = document.getElementById('cKamera').hidden = true;
+      }
+      [['cFoto', 'cInFoto'], ['cFile', 'cInFile'], ['cKamera', 'cInKamera']].forEach(function (p) {
+        var masukan = document.getElementById(p[1]);
+        document.getElementById(p[0]).onclick = function () { masukan.click(); };
+        masukan.onchange = function () { var f = Array.from(masukan.files); masukan.value = ''; if (f.length) kirimCepat(f); };
+      });
+      document.getElementById('app').style.display = 'none';
+      document.getElementById('cepat').style.display = 'flex';
+    }
+
     (function () {
-      var u = getUrl();
+      var u = getUrl(), q = new URLSearchParams(location.search);
+      if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+      if (u && q.get('menu') === 'simpanan' && !q.get('penuh') && localStorage.getItem('kunciUpload')) return layarCepat();
       var app = document.getElementById('app');
       if (!u) {
         // Belum ada URL: sembunyikan iframe agar tidak menutupi kotak setup.
@@ -103,7 +218,7 @@
       } else {
         app.style.display = 'block';
         // Widget/pintasan HP membuka ?menu=simpanan: teruskan ke Apps Script (divalidasi di sana).
-        var menu = new URLSearchParams(location.search).get('menu');
+        var menu = q.get('menu');
         if (menu) u += (u.indexOf('?') < 0 ? '?' : '&') + 'menu=' + encodeURIComponent(menu);
         app.src = u;
         document.getElementById('gear').style.display = 'block';
@@ -111,9 +226,6 @@
         var sudah = false;
         app.addEventListener('load', function () { sudah = true; sembunyikanGagal(); });
         setTimeout(function () { if (!sudah) tampilkanGagal(u); }, 10000);
-      }
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('sw.js').catch(function () {});
       }
     })();
   </script>

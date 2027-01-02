@@ -546,6 +546,13 @@
           <span id="ibAutoStatus">Baca otomatis di latar: memeriksa…</span>
           <button id="ibAutoBtn" class="btn-ghost" style="width:auto;padding:6px 10px;font-size:12px;display:none" onclick="ibToggleAutoRead()"></button>
         </div>
+        <div class="ask-hint" style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <span id="ucStatus">Upload cepat dari widget, tanpa PIN di HP ini.</span>
+          <span style="display:flex;gap:6px">
+            <button class="btn-ghost" style="width:auto;padding:6px 10px;font-size:12px" onclick="ucAktifkan()">Aktifkan</button>
+            <button class="btn-ghost" style="width:auto;padding:6px 10px;font-size:12px" onclick="ucCabut()">Cabut</button>
+          </span>
+        </div>
       </div>
 
       <div class="card">
@@ -1821,6 +1828,31 @@
     function ibCloseModal() { document.getElementById('ibModal').style.display = 'none'; _ibCb = null; _ibCancelCb = null; }
     function ibModalConfirm() { var cb = _ibCb; ibCloseModal(); if (cb) cb(); }
     function ibModalCancel() { var cb = _ibCancelCb; ibCloseModal(); if (cb) cb(); }
+
+    // --- Upload cepat (ADR-0018): titipkan kunci khusus upload ke halaman pembungkus ---
+    var SHELL = 'https://andwowor.github.io';
+    var _ucTunggu = null;
+    function ucPesan(t) { document.getElementById('ucStatus').textContent = t; }
+    window.addEventListener('message', function (e) {
+      if (e.origin !== SHELL || !e.data || e.data.kh !== 'kunci-diterima') return;
+      clearTimeout(_ucTunggu);
+      ucPesan('✅ Aktif di HP ini. Tombol Upload simpanan di widget langsung ke pilihan gambar.');
+    });
+    function ucAktifkan() {
+      ucPesan('Mengaktifkan…');
+      google.script.run.withSuccessHandler(function (kunci) {
+        window.top.postMessage({ kh: 'kunci-upload', kunci: kunci }, SHELL);
+        _ucTunggu = setTimeout(function () {
+          ucPesan('⚠️ Buka aplikasi lewat widget atau ikon HP dulu, lalu tekan Aktifkan lagi.');
+        }, 3000);
+      }).withFailureHandler(function (e) { ucPesan('⚠️ ' + (e.message || e)); }).ambilKunciUpload(window._pin);
+    }
+    function ucCabut() {
+      ibShowModal('Cabut upload cepat?', 'Upload tanpa PIN berhenti di <b>semua HP</b> sampai diaktifkan lagi.', 'Cabut', 'Batal', function () {
+        google.script.run.withSuccessHandler(function () { ucPesan('Upload cepat dicabut di semua HP.'); })
+          .withFailureHandler(function (e) { ucPesan('⚠️ ' + (e.message || e)); }).cabutKunciUpload(window._pin);
+      });
+    }
 
     // --- Unggah ke folder penyimpanan ---
     function ibPick() { document.getElementById('ibFile').click(); }

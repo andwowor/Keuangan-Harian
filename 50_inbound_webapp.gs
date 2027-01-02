@@ -20,6 +20,16 @@ function doGet(e) {
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
+/** Upload cepat dari widget: POST JSON { kunci, gambar, nama }. Tidak ada aksi lain. */
+function doPost(e) {
+  var out;
+  try {
+    var p = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    out = uploadInboxCepat_(p.gambar, p.nama, p.kunci);
+  } catch (err) { out = { ok: false, error: String(err && err.message || err) }; }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
 /**
  * Menu pertama setelah PIN: ...exec?menu=simpanan (dipakai widget & pintasan HP).
  * Nilai di luar daftar diabaikan, jadi alamat tidak bisa menyisipkan teks ke halaman.

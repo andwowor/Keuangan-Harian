@@ -104,6 +104,9 @@
  *
  *   checkPin(pin)              : boolean  true bila PIN cocok / APP_PIN belum diset
  *   verifyPin_(pin)            : void     melempar galat bila PIN salah
+ *   ambilKunciUpload(pin)      : string   kunci khusus upload (dibuat bila belum ada)
+ *   cabutKunciUpload(pin)      : true
+ *   verifyKunciUpload_(kunci)  : void     melempar KUNCI_DITOLAK
  *   propAmbilJson_(kunci)      : Object|null  hasil tersimpan lintas sesi
  *   propSimpanJson_(kunci, v)  : void
  *   propHapus_(kunci)          : void
@@ -112,7 +115,8 @@
  *   cacheHapus_(kunci)         : void
  *
  * Kontrak: SETIAP fungsi backend yang membaca atau menulis data pengguna wajib
- * memanggil verifyPin_ di baris pertama (QAS-06).
+ * memanggil verifyPin_ di baris pertama (QAS-06). Satu pengecualian: uploadInboxCepat_
+ * memakai verifyKunciUpload_ dan hanya bisa MENAMBAH gambar (ADR-0018).
  */
 
 /**

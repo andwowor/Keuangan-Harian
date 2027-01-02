@@ -68,6 +68,12 @@ function parseDataUrl_(dataUrl) {
   return { mediaType: mediaType, data: m[2] };
 }
 
+/** True hanya bila kunci tersimpan ada, cukup panjang, dan sama persis. */
+function kunciCocok_(kiriman, tersimpan) {
+  return typeof kiriman === 'string' && typeof tersimpan === 'string' &&
+    tersimpan.length >= 32 && kiriman === tersimpan;
+}
+
 function toNum_(x) {
   if (typeof x === 'number') return x;
   if (x === '' || x == null) return 0;

@@ -17,6 +17,34 @@ function verifyPin_(pin) {
   if (p && String(pin) !== String(p)) throw new Error('PIN salah / akses ditolak.');
 }
 
+// ====================== KUNCI UPLOAD CEPAT (ADR-0018) ======================
+// Kunci acak yang HANYA berlaku untuk menambah gambar ke Simpanan lewat doPost.
+
+/** Kunci upload yang berlaku; dibuat bila belum ada. Butuh PIN. */
+function ambilKunciUpload(pin) {
+  verifyPin_(pin);
+  var props = PropertiesService.getScriptProperties();
+  var k = props.getProperty('UPLOAD_KEY');
+  if (!k) {
+    k = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+    props.setProperty('UPLOAD_KEY', k);
+  }
+  return k;
+}
+
+/** Cabut kunci: upload cepat di semua HP berhenti sampai diaktifkan lagi. Butuh PIN. */
+function cabutKunciUpload(pin) {
+  verifyPin_(pin);
+  propHapus_('UPLOAD_KEY');
+  return true;
+}
+
+/** Lempar error bila kunci upload tidak berlaku. Tanpa kunci tersimpan, semuanya ditolak. */
+function verifyKunciUpload_(kunci) {
+  var k = PropertiesService.getScriptProperties().getProperty('UPLOAD_KEY');
+  if (!kunciCocok_(kunci, k)) throw new Error('KUNCI_DITOLAK');
+}
+
 // ====================== PENYIMPANAN JSON (Script Properties) ======================
 // Dibungkus di sini supaya application tidak memanggil PropertiesService langsung
 // (aturan dependensi Sec. 5.1: vendor hanya di adapter). Dipakai untuk hasil yang harus

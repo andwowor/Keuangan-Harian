@@ -45,6 +45,7 @@ function jalankanSemuaTest() {
   testDomainCashflow();
   testDomainInbox();
   testMenuAwal();
+  testKunciUpload();
   // Penanda versi ikut dicetak: bila jumlah test tidak cocok dengan yang tertulis di
   // README, berarti ada file yang belum tersalin ke editor Apps Script.
   var cap = 'versi ' + (typeof VERSI_APP === 'string' ? VERSI_APP : '?? (00_config belum tersalin)');
@@ -62,6 +63,16 @@ function testMenuAwal() {
   _cek_('menu huruf besar', menuAwal_('Simpanan'), 'simpanan');
   _cek_('tanpa menu -> budget', menuAwal_(undefined), 'budget');
   _cek_('menu asing -> budget', menuAwal_("x';alert(1)//"), 'budget');
+}
+
+function testKunciUpload() {
+  var k = new Array(65).join('a');
+  _cek_('kunci benar', kunciCocok_(k, k), true);
+  _cek_('kunci salah', kunciCocok_(k + 'b', k), false);
+  _cek_('belum ada kunci -> ditolak', kunciCocok_('', null), false);
+  _cek_('undefined vs undefined -> ditolak', kunciCocok_(undefined, undefined), false);
+  _cek_('kosong vs kosong -> ditolak', kunciCocok_('', ''), false);
+  _cek_('objek -> ditolak', kunciCocok_({ a: 1 }, k), false);
 }
 
 // ====================== DOMAIN: PEMETAAN SUMBER DANA ======================
@@ -1124,7 +1135,7 @@ function cekModulLengkap() {
                                'cacheAmbil_', 'cacheSimpan_']],
     ['45_adapter_github', ['githubManifest_', 'githubAmbilTeks_']],
     ['46_adapter_script_api', ['scriptBacaKonten_', 'scriptTulisKonten_', 'scriptBuatVersi_']],
-    ['50_inbound_webapp', ['doGet', 'getConfig', 'include', 'menuAwal_']],
+    ['50_inbound_webapp', ['doGet', 'getConfig', 'include', 'menuAwal_', 'doPost']],
     ['90_triggers', ['autoReadInbox', 'setupAutoRead', 'autoReadStatus',
                      'reviewHarianJalan', 'setupReviewHarian', 'reviewHarianStatus']],
     ['99_tests', ['jalankanSemuaTest', 'cekStrukturReal', 'daftarSheet', 'cekModulLengkap']]
